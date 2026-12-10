@@ -14,3 +14,6 @@ proof/out/
 
 # OS
 .DS_Store
+
+# Local agent worktrees
+.claude/

@@ -13,7 +13,7 @@ Claim: only one eligible officer can accept a handover; an edit or deletion of h
 - Gated paths (`.github/`, `lint/`, `proof/scenarios/`, `BannedSymbols.txt`, `.editorconfig`, ...) need the `gate-change` label.
 
 Pointers for fast-moving APIs:
-- Aspire 17: the AppHost project format changed in 17; use `Aspire.AppHost.Sdk` 17, not pre-17 templates or examples.
+- Aspire 17: AppHost is `Microsoft.NET.Sdk` + `Aspire.Hosting.AppHost` 17.0.1 (no `Aspire.AppHost.Sdk`); `AddProject<T>` became `AddDotnetProject(name, path)` in `Aspire.Hosting.Dotnet`.
 - Tests: xUnit v3 on Microsoft.Testing.Platform (`global.json` test runner); run with `dotnet test --solution CustodyLog.slnx`.
 - EF Core 10, not 11 (11 is out but the stack is pinned to 10.0.x).
 - The Azure Service Bus emulator has no reliable scheduled-message cancellation: the design never cancels; the expiry handler is idempotent.
