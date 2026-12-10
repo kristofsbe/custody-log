@@ -1,0 +1,798 @@
+# draft: descriptions need a Gemini pass
+openapi: 3.1.1
+info:
+  title: custody-log API
+  version: 1.0.0
+  summary: Tamper-evident chain of custody for evidence items.
+  description: |
+    Contract for the custody-log HTTP API. The implementation must match this document.
+
+    - Every change is appended to one global, hash-chained ledger (see `docs/ledger-encoding.md`).
+    - All date-times are UTC in the form `YYYY-MM-DDTHH:MM:SS.ffffffZ` (always six fractional digits).
+    - All ids are lowercase UUIDs; path parameters are matched case-insensitively.
+    - Time-dependent rules (`expiresAt`, overdue accepts) use the database clock, not the API host clock.
+    - Errors are RFC 9457 problem details (`application/problem+json`) with a stable `type` URN of the form
+      `urn:custody-log:problem:<name>`. Clients branch on `type`, never on `title` or `detail`.
+    - Requests without a valid token get `401` with a `WWW-Authenticate: Bearer` header and no body.
+    - Expiry is not an endpoint: a worker appends `HandoverExpired` with actor `system:expiry`.
+      Checkpoints are written by a worker to blob storage and are not exposed by this API.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: /
+    description: Same origin as this document
+security:
+  - bearer: []
+tags:
+  - name: items
+    description: Evidence items, current holder and custody history.
+  - name: handovers
+    description: Handover requests between holders.
+  - name: ledger
+    description: Read access to the global ledger (auditors only).
+  - name: health
+    description: Liveness.
+paths:
+  /items:
+    post:
+      tags: [items]
+      operationId: registerItem
+      summary: Register an evidence item
+      description: |
+        Registers an item with the caller as its first holder and appends `ItemRegistered`
+        (payload `caseRef`, `description`) to the ledger in the same transaction.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterItemRequest'
+      responses:
+        '201':
+          description: Item registered.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          $ref: '#/components/responses/Validation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /items/{itemId}:
+    get:
+      tags: [items]
+      operationId: getItem
+      summary: Get an item with its current holder
+      description: Any authenticated caller may read items.
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+      responses:
+        '200':
+          description: The item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /items/{itemId}/history:
+    get:
+      tags: [items]
+      operationId: getItemHistory
+      summary: Get the custody history of an item
+      description: |
+        Custody periods (who held the item, from when to when) derived from the ledger, plus the
+        item's ledger entries in `seq` order. The entries are a subset of the global chain, so their
+        `prevHash` values link to entries of other items; verify the chain with the `custody verify` CLI.
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+      responses:
+        '200':
+          description: The history.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemHistory'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /items/{itemId}/handovers:
+    post:
+      tags: [handovers]
+      operationId: requestHandover
+      summary: Request a handover to a person or unit
+      description: |
+        Only the current holder may request a handover (`not-holder` otherwise). An item has at most one
+        pending request (`active-request-exists` otherwise); a request stays pending until it is accepted,
+        declined or expired by the expiry worker, also when `expiresAt` has passed.
+        `expiresAt` = database clock + `expiresInSeconds`, truncated to microseconds.
+        Appends `HandoverRequested` (payload `handoverId`, `toKind`, `toId`, `expiresAt`) and schedules
+        the expiry in the same transaction. A request to the caller themselves is a validation error.
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestHandoverRequest'
+      responses:
+        '201':
+          description: Handover requested.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Handover'
+        '400':
+          $ref: '#/components/responses/Validation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotHolder'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ActiveRequestExists'
+  /handovers/{handoverId}:
+    get:
+      tags: [handovers]
+      operationId: getHandover
+      summary: Get a handover request
+      description: Any authenticated caller may read handovers.
+      parameters:
+        - $ref: '#/components/parameters/HandoverId'
+      responses:
+        '200':
+          description: The handover.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Handover'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /handovers/{handoverId}/accept:
+    post:
+      tags: [handovers]
+      operationId: acceptHandover
+      summary: Accept a handover
+      description: |
+        Eligible callers: for a request to a person, the caller's `sub` equals `to.id`; for a request to a
+        unit, the caller has a `unit` claim equal to `to.id`. The sender is never eligible.
+        Others get `not-eligible`.
+
+        Checks run in this order: `not-found`, `not-eligible`, `already-resolved`, `request-overdue`
+        (database clock is at or after `expiresAt` while the request is still pending).
+
+        One transaction resolves the request, makes the caller the holder and appends `HandoverAccepted`
+        (payload `handoverId`, `unit`: the unit id for a unit request, the empty string for a person request).
+
+        Concurrency: of N concurrent accepts by eligible callers exactly one gets `200`; the others get
+        `409` `already-resolved` with `resolution: accepted`. An accept that races the expiry worker
+        either wins (`200`) or gets `already-resolved` with `resolution: expired` or `request-overdue`;
+        never both an accept and an expiry for one request.
+      parameters:
+        - $ref: '#/components/parameters/HandoverId'
+      responses:
+        '200':
+          description: Accepted; the caller is the new holder.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Handover'
+              examples:
+                accepted:
+                  $ref: '#/components/examples/HandoverAccepted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotEligible'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ResolveConflict'
+  /handovers/{handoverId}/decline:
+    post:
+      tags: [handovers]
+      operationId: declineHandover
+      summary: Decline a handover
+      description: |
+        Same eligibility, check order and conflict outcomes as accept. Custody stays with the sender.
+        Appends `HandoverDeclined` (payload `handoverId`).
+      parameters:
+        - $ref: '#/components/parameters/HandoverId'
+      responses:
+        '200':
+          description: Declined; the sender keeps the item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Handover'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotEligible'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ResolveConflict'
+  /ledger:
+    get:
+      tags: [ledger]
+      operationId: listLedgerEntries
+      summary: Page through the global ledger
+      description: |
+        Auditors only (`role` claim `auditor`; `forbidden` otherwise). Returns entries with
+        `seq > afterSeq` in ascending order, at most `limit`. `nextAfterSeq` is the last returned `seq`
+        when more entries existed at read time, otherwise `null`.
+      parameters:
+        - name: afterSeq
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 1000
+            default: 100
+      responses:
+        '200':
+          description: A page of entries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerPage'
+        '400':
+          $ref: '#/components/responses/Validation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /ledger/head:
+    get:
+      tags: [ledger]
+      operationId: getLedgerHead
+      summary: Get the head of the global ledger
+      description: |
+        Auditors only. For an empty ledger `seq` is 0 and `entryHash` is the genesis hash
+        `1d5303fe4696d4ebbd04b477c3cc3a4bbfaab0acae246f470ef6e59a2104a8f1`.
+      responses:
+        '200':
+          description: The head.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerHead'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Liveness check
+      security: []
+      responses:
+        '200':
+          description: The API process is up.
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: Healthy
+        '503':
+          description: The API process is up but a dependency check failed.
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: Unhealthy
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT bearer token on every endpoint except `/health`. Claims used:
+
+        - `sub` (required): the actor, a person id such as `officer-ana`. It is written into every ledger
+          entry the request appends. Must match `^[A-Za-z0-9][A-Za-z0-9._@-]{0,127}$`; tokens whose `sub`
+          does not match are rejected with `401`. Person ids never contain `:` (reserved for system actors
+          such as `system:expiry`).
+        - `unit` (optional, repeated): unit membership, for example `evidence-room`, `forensic-lab`. Read at
+          accept/decline time to decide eligibility for requests to a unit. Values that do not match the
+          unit id pattern are ignored.
+        - `role` (optional, repeated): `auditor` grants read access to `/ledger` and `/ledger/head`.
+
+        Locally, tokens come from `dotnet user-jwts`.
+  parameters:
+    ItemId:
+      name: itemId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      example: 0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d
+    HandoverId:
+      name: handoverId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      example: 4f3e2d1c-0b9a-4877-8665-544332211000
+  headers:
+    Location:
+      description: Relative URL of the created resource.
+      schema:
+        type: string
+        format: uri-reference
+  schemas:
+    Uuid:
+      type: string
+      format: uuid
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      example: 0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d
+    Timestamp:
+      type: string
+      format: date-time
+      description: UTC, exactly six fractional digits, `Z` suffix.
+      pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$'
+      example: '2026-03-14T09:20:13.402117Z'
+    PersonId:
+      type: string
+      description: A person, identified by the JWT `sub` of their token.
+      minLength: 1
+      maxLength: 128
+      pattern: '^[A-Za-z0-9][A-Za-z0-9._@-]{0,127}$'
+      example: officer-ana
+    Actor:
+      type: string
+      description: A person id, or a system actor such as `system:expiry`.
+      minLength: 1
+      maxLength: 128
+      example: officer-ana
+    Hash:
+      type: string
+      description: SHA-256 digest, lowercase hex.
+      pattern: '^[0-9a-f]{64}$'
+      example: 1d5303fe4696d4ebbd04b477c3cc3a4bbfaab0acae246f470ef6e59a2104a8f1
+    Seq:
+      type: integer
+      format: int64
+      minimum: 1
+      description: Position in the global ledger.
+      example: 3
+    RegisterItemRequest:
+      type: object
+      additionalProperties: false
+      required: [description, caseRef]
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Free text; length in Unicode code points. Must be valid Unicode (no lone surrogates).
+          example: Laptop, grey, serial SYN-0001
+        caseRef:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: '^[A-Z0-9-]+$'
+          example: CASE-2026-0042
+    Item:
+      type: object
+      required: [id, description, caseRef, holder, activeHandover, registeredAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        description:
+          type: string
+          example: Laptop, grey, serial SYN-0001
+        caseRef:
+          type: string
+          example: CASE-2026-0042
+        holder:
+          $ref: '#/components/schemas/Holder'
+        activeHandover:
+          description: The pending handover request, or `null`.
+          oneOf:
+            - $ref: '#/components/schemas/HandoverSummary'
+            - type: 'null'
+        registeredAt:
+          $ref: '#/components/schemas/Timestamp'
+    Holder:
+      type: object
+      required: [personId, sinceSeq, since]
+      properties:
+        personId:
+          $ref: '#/components/schemas/PersonId'
+        sinceSeq:
+          $ref: '#/components/schemas/Seq'
+        since:
+          $ref: '#/components/schemas/Timestamp'
+    HandoverTarget:
+      type: object
+      additionalProperties: false
+      required: [kind, id]
+      properties:
+        kind:
+          type: string
+          enum: [person, unit]
+        id:
+          type: string
+          description: A person id (JWT `sub`) when `kind` is `person`, a unit id (`unit` claim value) when `kind` is `unit`.
+          minLength: 1
+          maxLength: 128
+          pattern: '^[A-Za-z0-9][A-Za-z0-9._@-]{0,127}$'
+          example: evidence-room
+    HandoverSummary:
+      type: object
+      required: [id, to, requestedAt, expiresAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        to:
+          $ref: '#/components/schemas/HandoverTarget'
+        requestedAt:
+          $ref: '#/components/schemas/Timestamp'
+        expiresAt:
+          $ref: '#/components/schemas/Timestamp'
+    RequestHandoverRequest:
+      type: object
+      additionalProperties: false
+      required: [to]
+      properties:
+        to:
+          $ref: '#/components/schemas/HandoverTarget'
+        expiresInSeconds:
+          type: integer
+          format: int32
+          minimum: 30
+          maximum: 604800
+          default: 86400
+    HandoverStatus:
+      type: string
+      enum: [pending, accepted, declined, expired]
+    Handover:
+      type: object
+      required: [id, itemId, from, to, status, requestedAt, expiresAt, resolvedAt, resolvedBy, requestSeq, resolutionSeq]
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        itemId:
+          $ref: '#/components/schemas/Uuid'
+        from:
+          $ref: '#/components/schemas/PersonId'
+        to:
+          $ref: '#/components/schemas/HandoverTarget'
+        status:
+          $ref: '#/components/schemas/HandoverStatus'
+        requestedAt:
+          $ref: '#/components/schemas/Timestamp'
+        expiresAt:
+          $ref: '#/components/schemas/Timestamp'
+        resolvedAt:
+          description: When the request was accepted, declined or expired; `null` while pending.
+          oneOf:
+            - $ref: '#/components/schemas/Timestamp'
+            - type: 'null'
+        resolvedBy:
+          description: Who resolved it (`system:expiry` for an expiry); `null` while pending.
+          oneOf:
+            - $ref: '#/components/schemas/Actor'
+            - type: 'null'
+        requestSeq:
+          $ref: '#/components/schemas/Seq'
+        resolutionSeq:
+          description: Ledger `seq` of the resolving entry; `null` while pending.
+          oneOf:
+            - $ref: '#/components/schemas/Seq'
+            - type: 'null'
+    CustodyPeriod:
+      type: object
+      required: [holder, from, to, fromSeq, toSeq]
+      properties:
+        holder:
+          $ref: '#/components/schemas/PersonId'
+        from:
+          $ref: '#/components/schemas/Timestamp'
+        to:
+          description: End of the period; `null` for the current holder.
+          oneOf:
+            - $ref: '#/components/schemas/Timestamp'
+            - type: 'null'
+        fromSeq:
+          $ref: '#/components/schemas/Seq'
+        toSeq:
+          description: Ledger `seq` that ended the period; `null` for the current holder.
+          oneOf:
+            - $ref: '#/components/schemas/Seq'
+            - type: 'null'
+    ItemHistory:
+      type: object
+      required: [itemId, periods, entries]
+      properties:
+        itemId:
+          $ref: '#/components/schemas/Uuid'
+        periods:
+          type: array
+          description: Custody periods in time order. Started by `ItemRegistered` or `HandoverAccepted`.
+          items:
+            $ref: '#/components/schemas/CustodyPeriod'
+        entries:
+          type: array
+          description: All ledger entries of this item in `seq` order.
+          items:
+            $ref: '#/components/schemas/LedgerEntry'
+    LedgerKind:
+      type: string
+      enum: [ItemRegistered, HandoverRequested, HandoverAccepted, HandoverDeclined, HandoverExpired]
+    LedgerEntry:
+      type: object
+      description: |
+        One ledger entry; mirrors the canonical encoding v1 in `docs/ledger-encoding.md`.
+        `entryHash = SHA-256(encode(entry))`, and `encode` includes `prevHash`.
+      required: [seq, formatVersion, kind, itemId, actor, occurredAt, payload, prevHash, entryHash]
+      properties:
+        seq:
+          $ref: '#/components/schemas/Seq'
+        formatVersion:
+          type: integer
+          format: int32
+          const: 1
+        kind:
+          $ref: '#/components/schemas/LedgerKind'
+        itemId:
+          $ref: '#/components/schemas/Uuid'
+        actor:
+          $ref: '#/components/schemas/Actor'
+        occurredAt:
+          $ref: '#/components/schemas/Timestamp'
+        payload:
+          type: object
+          description: String values only; keys fixed per `kind` (see `docs/ledger-encoding.md`).
+          maxProperties: 64
+          additionalProperties:
+            type: string
+          example:
+            caseRef: CASE-2026-0042
+            description: Laptop, grey, serial SYN-0001
+        prevHash:
+          $ref: '#/components/schemas/Hash'
+        entryHash:
+          $ref: '#/components/schemas/Hash'
+    LedgerPage:
+      type: object
+      required: [entries, nextAfterSeq]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerEntry'
+        nextAfterSeq:
+          oneOf:
+            - type: integer
+              format: int64
+              minimum: 1
+            - type: 'null'
+    LedgerHead:
+      type: object
+      required: [seq, entryHash]
+      properties:
+        seq:
+          type: integer
+          format: int64
+          minimum: 0
+          example: 5
+        entryHash:
+          $ref: '#/components/schemas/Hash'
+    ProblemDetails:
+      type: object
+      description: RFC 9457 problem details. Extension members depend on `type`.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          example: urn:custody-log:problem:not-found
+        title:
+          type: string
+          example: Not found
+        status:
+          type: integer
+          format: int32
+          example: 404
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        traceId:
+          type: string
+          description: W3C trace id of the request, for correlation with telemetry.
+    ValidationProblemDetails:
+      description: ASP.NET Core validation problem shape.
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+        - type: object
+          required: [errors]
+          properties:
+            type:
+              const: urn:custody-log:problem:validation
+            errors:
+              type: object
+              description: Field name to error messages.
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+    AlreadyResolvedProblem:
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+        - type: object
+          required: [resolution]
+          properties:
+            type:
+              const: urn:custody-log:problem:already-resolved
+            resolution:
+              type: string
+              enum: [accepted, declined, expired]
+    ActiveRequestExistsProblem:
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+        - type: object
+          required: [activeHandoverId]
+          properties:
+            type:
+              const: urn:custody-log:problem:active-request-exists
+            activeHandoverId:
+              $ref: '#/components/schemas/Uuid'
+    RequestOverdueProblem:
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+        - type: object
+          required: [expiresAt]
+          properties:
+            type:
+              const: urn:custody-log:problem:request-overdue
+            expiresAt:
+              $ref: '#/components/schemas/Timestamp'
+  responses:
+    Unauthorized:
+      description: Missing or invalid bearer token. No body.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+          example: Bearer
+    Validation:
+      description: '`urn:custody-log:problem:validation`: the request is malformed or out of range.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ValidationProblemDetails'
+          example:
+            type: urn:custody-log:problem:validation
+            title: One or more validation errors occurred.
+            status: 400
+            errors:
+              caseRef:
+                - Must match ^[A-Z0-9-]+$.
+    NotFound:
+      description: '`urn:custody-log:problem:not-found`: no item or handover with this id.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: urn:custody-log:problem:not-found
+            title: Not found
+            status: 404
+    Forbidden:
+      description: '`urn:custody-log:problem:forbidden`: the caller lacks the required role.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: urn:custody-log:problem:forbidden
+            title: Forbidden
+            status: 403
+            detail: Requires role auditor.
+    NotHolder:
+      description: '`urn:custody-log:problem:not-holder`: only the current holder may request a handover.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: urn:custody-log:problem:not-holder
+            title: Caller is not the current holder
+            status: 403
+    NotEligible:
+      description: '`urn:custody-log:problem:not-eligible`: the caller is not the target person, not in the target unit, or is the sender.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: urn:custody-log:problem:not-eligible
+            title: Caller may not resolve this handover
+            status: 403
+    ActiveRequestExists:
+      description: '`urn:custody-log:problem:active-request-exists`: the item already has a pending handover request.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ActiveRequestExistsProblem'
+          example:
+            type: urn:custody-log:problem:active-request-exists
+            title: Item already has a pending handover request
+            status: 409
+            activeHandoverId: 4f3e2d1c-0b9a-4877-8665-544332211000
+    ResolveConflict:
+      description: |
+        `urn:custody-log:problem:already-resolved` (the request is no longer pending; `resolution` says how
+        it ended) or `urn:custody-log:problem:request-overdue` (still pending, but the database clock is at
+        or after `expiresAt`).
+      content:
+        application/problem+json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/AlreadyResolvedProblem'
+              - $ref: '#/components/schemas/RequestOverdueProblem'
+          examples:
+            alreadyResolved:
+              summary: Another eligible caller accepted first
+              value:
+                type: urn:custody-log:problem:already-resolved
+                title: Handover already resolved
+                status: 409
+                resolution: accepted
+            requestOverdue:
+              summary: Accept after expiresAt, before the expiry worker ran
+              value:
+                type: urn:custody-log:problem:request-overdue
+                title: Handover request is overdue
+                status: 409
+                expiresAt: '2026-03-14T14:00:30.000000Z'
+  examples:
+    HandoverAccepted:
+      summary: A unit request accepted by a clerk
+      value:
+        id: 4f3e2d1c-0b9a-4877-8665-544332211000
+        itemId: 0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d
+        from: officer-ana
+        to:
+          kind: unit
+          id: evidence-room
+        status: accepted
+        requestedAt: '2026-03-14T09:05:00.000000Z'
+        expiresAt: '2026-03-15T09:05:00.000000Z'
+        resolvedAt: '2026-03-14T09:20:13.402117Z'
+        resolvedBy: clerk-ben
+        requestSeq: 2
+        resolutionSeq: 3
