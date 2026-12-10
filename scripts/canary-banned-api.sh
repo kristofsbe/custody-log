@@ -1,36 +1,43 @@
 #!/usr/bin/env bash
-# The banned-API canary must FAIL to build, with exactly one RS0030 per entry in BannedSymbols.txt
-# and no other error, so no ban can pass vacuously.
+# The banned-API canary must FAIL to build with RS0030 on exactly the lines marked `// RS0030`,
+# one marked line per entry in BannedSymbols.txt, and no other error. So no ban passes vacuously,
+# a ban cannot be dropped silently, and a new ban needs a canary line.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 project=lint/canaries/BannedApi/CustodyLog.Canary.BannedApi.csproj
-expected=$(grep -cvE '^\s*(#|$)' BannedSymbols.txt)
+source_file=lint/canaries/BannedApi/UsesBannedSymbols.cs
+
+entries=$(grep -cvE '^\s*(#|$)' BannedSymbols.txt || true)
+marked=$(grep -nE '// RS0030$' "$source_file" | cut -d: -f1 | sort -n | tr '\n' ' ' || true)
+marked_count=$(wc -w <<<"$marked")
+
+fail() {
+  echo "canary FAILED: $*"
+  exit 1
+}
+
+[ "$entries" -gt 0 ] || fail "BannedSymbols.txt has no entries"
+[ "$marked_count" -eq "$entries" ] ||
+  fail "BannedSymbols.txt has $entries entries but $source_file marks $marked_count lines with // RS0030"
 
 set +e
 output=$(dotnet build "$project" -c Release --no-incremental 2>&1)
 status=$?
 set -e
 
-if [ "$status" -eq 0 ]; then
-  echo "canary FAILED: $project built successfully; BannedSymbols.txt is not enforced"
-  exit 1
-fi
+[ "$status" -ne 0 ] || fail "$project built successfully; BannedSymbols.txt is not enforced"
 
-# Errors are printed twice by MSBuild (inline and in the summary); count distinct locations.
-rs0030=$(grep -oE '[A-Za-z]+\.cs\([0-9]+,[0-9]+\): error RS0030' <<<"$output" | sort -u | wc -l)
 other=$(grep -oE 'error [A-Z]+[0-9]+' <<<"$output" | grep -v 'RS0030' | sort -u || true)
+[ -z "$other" ] || fail "build failed for another reason: $other"
 
-if [ -n "$other" ]; then
-  echo "canary FAILED: build failed for another reason:"
-  echo "$other"
-  exit 1
+# MSBuild prints each error twice (inline and in the summary); compare distinct line numbers.
+reported=$(grep -oE 'UsesBannedSymbols\.cs\([0-9]+,[0-9]+\): error RS0030' <<<"$output" |
+  sed -E 's/.*\(([0-9]+),.*/\1/' | sort -nu | tr '\n' ' ' || true)
+
+if [ "$reported" != "$marked" ]; then
+  grep -E 'error RS0030' <<<"$output" | sort -u || true
+  fail "RS0030 reported on lines [${reported% }], expected the marked lines [${marked% }]"
 fi
 
-if [ "$rs0030" -ne "$expected" ]; then
-  echo "canary FAILED: expected $expected RS0030 errors (one per BannedSymbols.txt entry), got $rs0030"
-  grep -E 'error RS0030' <<<"$output" | sort -u
-  exit 1
-fi
-
-echo "canary ok: build failed with $rs0030 RS0030 errors, one per banned symbol"
+echo "canary ok: build failed with RS0030 on all $entries marked lines (one per banned symbol)"
