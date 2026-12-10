@@ -1,0 +1,64 @@
+name: gg-test
+
+# Fails when a PR changes a gate (workflows, lint rules and canaries, proof scenarios, thresholds,
+# banned symbols, analyzer settings, the verify entry point) without the `gate-change` label.
+on:
+  # pull_request_target runs the base branch version of this file, so a PR cannot edit the guard
+  # that judges it. It never checks out or runs PR code and only reads PR metadata via the API.
+  pull_request: # zizmor: ignore[dangerous-triggers] no checkout, read-only token, metadata only
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions: {}
+
+jobs:
+  gate-guard:
+    name: gate-guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Require gate-change label for gated paths
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+
+          labels=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.labels[].name')
+          # Renames count on both sides, so moving a gate out of its path is gated too.
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" \
+            --jq '.[] | .filename, (.previous_filename // empty)')
+
+          gated=()
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            case "$f" in
+              .github/* | lint/* | proof/scenarios/* | gates/* | \
+              stryker-config.json | */stryker-config.json | \
+              BannedSymbols.txt | */BannedSymbols.txt | \
+              .editorconfig | */.editorconfig | \
+              Directory.Build.props | sgconfig.yml | mise.toml | \
+              scripts/verify.sh | scripts/canary-*)
+                gated+=("$f")
+                ;;
+            esac
+          done <<< "$files"
+
+          if [ "${#gated[@]}" -eq 0 ]; then
+            echo "No gated paths changed."
+            exit 0
+          fi
+
+          echo "Gated paths changed:"
+          printf '  %s\n' "${gated[@]}"
+
+          if grep -qx 'gate-change' <<< "$labels"; then
+            echo "Label gate-change present: allowed, the change needs review."
+            exit 0
+          fi
+
+          echo "::error::This PR changes gated paths but lacks the gate-change label."
+          exit 1

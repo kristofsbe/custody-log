@@ -1,0 +1,59 @@
+name: gg-test-min
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions: {}
+
+jobs:
+  gate-guard:
+    name: gate-guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Require gate-change label for gated paths
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+
+          labels=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.labels[].name')
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" \
+            --jq '.[] | .filename, (.previous_filename // empty)')
+
+          gated=()
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            case "$f" in
+              .github/* | lint/* | proof/scenarios/* | gates/* | \
+              stryker-config.json | */stryker-config.json | \
+              BannedSymbols.txt | */BannedSymbols.txt | \
+              .editorconfig | */.editorconfig | \
+              Directory.Build.props | sgconfig.yml | mise.toml | \
+              scripts/verify.sh | scripts/canary-*)
+                gated+=("$f")
+                ;;
+            esac
+          done <<< "$files"
+
+          if [ "${#gated[@]}" -eq 0 ]; then
+            echo "No gated paths changed."
+            exit 0
+          fi
+
+          echo "Gated paths changed:"
+          printf '  %s\n' "${gated[@]}"
+
+          if grep -qx 'gate-change' <<< "$labels"; then
+            echo "Label gate-change present: allowed, the change needs review."
+            exit 0
+          fi
+
+          echo "::error::This PR changes gated paths but lacks the gate-change label."
+          exit 1
