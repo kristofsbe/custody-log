@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/core/">
+    <Project Path="core/CustodyLog.Core/CustodyLog.Core.csproj" />
+  </Folder>
+  <Folder Name="/proof/">
+    <Project Path="proof/runner/CustodyLog.Proof.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CustodyLog.Architecture.Tests/CustodyLog.Architecture.Tests.csproj" />
+    <Project Path="tests/CustodyLog.Core.Tests/CustodyLog.Core.Tests.csproj" />
+  </Folder>
+</Solution>

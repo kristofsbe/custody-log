@@ -1,0 +1,5 @@
+# ast-grep: the corrections ledger. One rule per recurring syntactic mistake, each with rule tests.
+ruleDirs:
+  - lint/rules
+testConfigs:
+  - testDir: lint/rule-tests

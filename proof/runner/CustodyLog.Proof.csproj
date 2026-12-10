@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>CustodyLog.Proof</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Scenarios live in proof/scenarios (gate-guarded path) and are compiled into the runner. -->
+  <ItemGroup>
+    <Compile Include="..\scenarios\**\*.cs" LinkBase="scenarios" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\core\CustodyLog.Core\CustodyLog.Core.csproj" />
+  </ItemGroup>
+</Project>

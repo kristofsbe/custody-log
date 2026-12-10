@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Known-bad fixture for the core boundary rule (tests/CustodyLog.Architecture.Tests).
+    One type per forbidden dependency. Not in CustodyLog.slnx; built only as a reference of the architecture tests.
+  -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Azure.Messaging.ServiceBus" />
+  </ItemGroup>
+</Project>

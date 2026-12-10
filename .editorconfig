@@ -1,0 +1,21 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.cs]
+indent_size = 4
+
+# Rules from AnalysisLevel=latest-all lowered to none. Keep this list short; one reason per rule.
+
+# CA2007: no SynchronizationContext in this codebase (console, ASP.NET Core, test hosts); ConfigureAwait adds noise only.
+dotnet_diagnostic.CA2007.severity = none
+
+[{tests,proof}/**.cs]
+# CA5394: seeded System.Random is required for reproducible property tests and proofs; nothing here is security-related.
+dotnet_diagnostic.CA5394.severity = none

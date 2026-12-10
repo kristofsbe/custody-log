@@ -1,0 +1,32 @@
+id: 002-no-sync-over-async
+snapshots:
+  LoadAsync().Wait();:
+    labels:
+    - source: LoadAsync().Wait()
+      style: primary
+      start: 0
+      end: 18
+  task.Wait();:
+    labels:
+    - source: task.Wait()
+      style: primary
+      start: 0
+      end: 11
+  task.Wait(TimeSpan.FromSeconds(5));:
+    labels:
+    - source: task.Wait(TimeSpan.FromSeconds(5))
+      style: primary
+      start: 0
+      end: 34
+  var value = LoadAsync().Result;:
+    labels:
+    - source: LoadAsync().Result
+      style: primary
+      start: 12
+      end: 30
+  var value = task.Result;:
+    labels:
+    - source: task.Result
+      style: primary
+      start: 12
+      end: 23

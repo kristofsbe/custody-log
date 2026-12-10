@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="TngTech.ArchUnitNET.xUnitV3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\core\CustodyLog.Core\CustodyLog.Core.csproj" />
+    <!-- Known-bad fixture: proves the boundary rule reports each forbidden dependency. Not in CustodyLog.slnx. -->
+    <ProjectReference Include="..\..\lint\canaries\CoreBoundary\CustodyLog.Canary.CoreBoundary.csproj" />
+  </ItemGroup>
+</Project>

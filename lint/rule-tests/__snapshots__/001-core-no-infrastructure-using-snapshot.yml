@@ -1,0 +1,50 @@
+id: 001-core-no-infrastructure-using
+snapshots:
+  global using Azure.Storage.Blobs;:
+    labels:
+    - source: global using Azure.Storage.Blobs;
+      style: primary
+      start: 0
+      end: 33
+  using Azure.Messaging.ServiceBus;:
+    labels:
+    - source: using Azure.Messaging.ServiceBus;
+      style: primary
+      start: 0
+      end: 33
+  using Azure;:
+    labels:
+    - source: using Azure;
+      style: primary
+      start: 0
+      end: 12
+  using Db = Microsoft.EntityFrameworkCore.DbContext;:
+    labels:
+    - source: using Db = Microsoft.EntityFrameworkCore.DbContext;
+      style: primary
+      start: 0
+      end: 51
+  using Microsoft.AspNetCore.Http;:
+    labels:
+    - source: using Microsoft.AspNetCore.Http;
+      style: primary
+      start: 0
+      end: 32
+  using Microsoft.EntityFrameworkCore.Storage;:
+    labels:
+    - source: using Microsoft.EntityFrameworkCore.Storage;
+      style: primary
+      start: 0
+      end: 44
+  using Microsoft.EntityFrameworkCore;:
+    labels:
+    - source: using Microsoft.EntityFrameworkCore;
+      style: primary
+      start: 0
+      end: 36
+  using static Microsoft.EntityFrameworkCore.EF;:
+    labels:
+    - source: using static Microsoft.EntityFrameworkCore.EF;
+      style: primary
+      start: 0
+      end: 46

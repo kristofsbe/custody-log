@@ -1,0 +1,19 @@
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+*.suo
+.vs/
+.idea/
+*.binlog
+StrykerOutput/
+
+# Proof output (CI artifacts, never committed)
+proof/out/
+
+# OS
+.DS_Store
+
+# Local agent worktrees
+.claude/

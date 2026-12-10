@@ -1,0 +1,12 @@
+id: 001-core-no-infrastructure-using
+language: csharp
+severity: error
+message: >-
+  core/ is pure domain code: remove this using and move the code that needs
+  EF Core, Azure or ASP.NET Core into adapters/ or app/, behind an interface defined in core/.
+note: Agents reach for DbContext or SDK types in domain code because it is the shortest path to a working call.
+files:
+  - core/**/*.cs
+rule:
+  kind: using_directive
+  regex: ^(global\s+)?using\s+(static\s+)?(\w+\s*=\s*)?(Microsoft\.EntityFrameworkCore|Azure|Microsoft\.AspNetCore)\s*[.;]
