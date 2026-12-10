@@ -1,0 +1,6 @@
+P:System.DateTime.Now;Inject TimeProvider and call GetUtcNow() so time is controllable in tests and proofs.
+P:System.DateTime.UtcNow;Inject TimeProvider and call GetUtcNow() so time is controllable in tests and proofs.
+P:System.DateTimeOffset.Now;Inject TimeProvider and call GetUtcNow() so time is controllable in tests and proofs.
+P:System.DateTimeOffset.UtcNow;Inject TimeProvider and call GetUtcNow() so time is controllable in tests and proofs.
+M:System.Random.#ctor;Use new Random(seed) with a logged seed so runs are reproducible.
+P:System.Random.Shared;Use new Random(seed) with a logged seed so runs are reproducible.

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Known-bad fixture for BannedSymbols.txt. scripts/verify.sh builds it and requires the build to FAIL
+    with one RS0030 per banned symbol. Not in CustodyLog.slnx.
+  -->
+</Project>

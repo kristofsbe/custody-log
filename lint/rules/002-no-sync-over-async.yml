@@ -1,0 +1,11 @@
+id: 002-no-sync-over-async
+language: csharp
+severity: error
+message: >-
+  Blocking on a task (.Result / .Wait()) can deadlock and starves the thread pool:
+  make the caller async and use await instead.
+note: Agents block on tasks to call async code from a sync method instead of making the call chain async.
+rule:
+  any:
+    - pattern: $TASK.Result
+    - pattern: $TASK.Wait($$$ARGS)

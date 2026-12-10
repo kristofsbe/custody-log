@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure domain: no I/O, no framework, database or cloud references (enforced by tests/CustodyLog.Architecture.Tests). -->
+</Project>

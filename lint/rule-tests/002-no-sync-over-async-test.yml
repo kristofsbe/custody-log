@@ -1,0 +1,12 @@
+id: 002-no-sync-over-async
+valid:
+  - var value = await LoadAsync();
+  - await Task.WhenAll(first, second);
+  - var ok = Hex.TryDecode(text, out var bytes);
+  - var name = assertion.Name;
+invalid:
+  - var value = LoadAsync().Result;
+  - var value = task.Result;
+  - task.Wait();
+  - LoadAsync().Wait();
+  - task.Wait(TimeSpan.FromSeconds(5));
