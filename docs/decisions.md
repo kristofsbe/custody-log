@@ -52,6 +52,10 @@ Short records of decisions, spikes and rejected agent changes. Newest last withi
 - Aspire 17.0.1 pulls `Microsoft.Bcl.Cryptography` 10.0.15 (NU1903 with warnings as errors); pin 10.0.16 centrally.
 - Pinned images: Service Bus emulator `mcr.microsoft.com/azure-messaging/servicebus-emulator:2.0.1@sha256:5a96d893b245031740f7d46e0fe5ff282d24b78c4b7d761dd57590f3f010a9b3`; SQL Server `mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff`.
 
+### gate-guard startup failure
+- The first gate-guard versions ended in `startup_failure` on every `pull_request_target` event, while the same job ran normally under `pull_request`. The cause was not found. The workflow now uses the shape that runs in sibling repos (empty top-level permissions, job-level `pull-requests: read`, labels read through the API at run time) with this repo's path list.
+- The negative case (gated path, no label, exit 1) was shown once under `pull_request` on a throwaway PR. CI does not run deliberate failing gate PRs.
+
 ## Spikes
 
 ### Spike 4: Service Bus emulator scheduled messages: PASS
