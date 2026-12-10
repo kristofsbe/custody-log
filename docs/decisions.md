@@ -1,6 +1,6 @@
 # Decisions
 
-Short records of decisions, spikes and rejected changes. Newest last within each section.
+Short records of decisions, spikes and rejected agent changes. Newest last within each section.
 
 ## ADRs
 
@@ -14,6 +14,53 @@ Short records of decisions, spikes and rejected changes. Newest last within each
 - **Gate guard covers more than the minimum list (addition).** Besides `.github/**`, `lint/rules/**`, `proof/scenarios/**`, `**/stryker-config.json`, `BannedSymbols.txt`, `.editorconfig` and `gates/**`, it also gates all of `lint/**` (rule tests and canaries), `sgconfig.yml`, `Directory.Build.props`, `mise.toml`, `scripts/verify.sh` and `scripts/canary-*`, since editing those can switch a gate off too. Renames count on both sides.
 - **`.editorconfig` lowers two `latest-all` rules:** CA2007 everywhere (no SynchronizationContext in console, ASP.NET Core or test hosts); CA5394 in `tests/` and `proof/` only (seeded `Random` is required for reproducible runs).
 
+### ADR: Length-prefixed binary encoding for the entry hash
+
+- **Decision:** `entryHash = SHA-256(encode(entry))` over a versioned, length-prefixed binary encoding (`docs/ledger-encoding.md`), not over canonical JSON.
+- **Why:** every field has an explicit length and position, so two different entries can never produce the same bytes. Canonical JSON depends on escaping, number formatting and Unicode rules that differ between serializers; getting one of them wrong silently changes hashes. The binary form is small enough to implement twice (C# and the Python reference in `contracts/reference/`) and check against shared vectors.
+- **Details:** magic `CLE1` gives domain separation (an entry hash can never be confused with a checkpoint hash, magic `CLC1`) and carries the version. The codec rejects anything it cannot round-trip (over-long fields, invalid UTF-8, unsorted or duplicate keys, trailing bytes) and knows the kind and exact key set of each v1 entry, so a writer bug fails at append time, not at verification. No Unicode normalization: the bytes the user sent are the bytes that are hashed.
+- **Consequence:** new kinds or payload keys need format version 2.
+
+### ADR: One global chain with a fixed genesis hash
+
+- **Decision:** all items share one chain; `seq` starts at 1 without gaps; `prevHash(1) = SHA-256("custody-log/genesis/v1")`. The database enforces `UNIQUE(seq)` and `UNIQUE(prev_hash)`.
+- **Why:** one chain cannot fork, one head hash covers the whole history, so one signed checkpoint anchors everything. Per-item chains would need one checkpoint per item (or a Merkle tree) and could not detect a deleted item. The cost is a serialization point on append, acceptable at evidence-room write rates.
+- **Genesis:** a fixed, documented constant instead of all zeros, so the first link is verified like every other link and the genesis value is tied to this format version.
+
+### ADR: Problem type URNs
+
+- **Decision:** problem details use `type` values `urn:custody-log:problem:<name>` (`not-holder`, `not-eligible`, `forbidden`, `active-request-exists`, `already-resolved`, `request-overdue`, `not-found`, `validation`).
+- **Why:** RFC 9457 requires a URI, and the project owns no domain; an `https://` URL on an unowned domain would invite dereferencing it. A URN is a stable identifier clients can switch on. 401 has no body (default JWT bearer behaviour, `WWW-Authenticate` header).
+
+### ADR: Payload stored as JSON, required to be in canonical form
+
+- **Decision:** the ledger row stores the payload as JSON text. The verifier re-encodes the entry from the columns and also requires the stored text to equal the canonical JSON form (sorted keys, no whitespace, only `"`, `\` and U+0000..U+001F escaped, control characters as lowercase `\u00xx`). Any other text is reported as `non-canonical payload at seq N`.
+- **Why:** JSON keeps rows readable for people and queries. Without the canonical-form check, an attacker could change the stored text without changing its meaning (or a parser difference could hide a change); with it, the text has exactly one valid form per payload, so any byte change is reported. The escaping rule is minimal so it can be reproduced exactly in Python and C# with a hand-written writer; no built-in serializer setting produces it.
+
+### ADR: Contract details not fixed by the plan
+
+- Read access: any authenticated caller can read items, histories and handovers; only `role=auditor` can read `/ledger` and `/ledger/head`.
+- The sender of a handover is never eligible to accept or decline it; a request to oneself is a validation error.
+- Decline follows the same `request-overdue` rule as accept.
+- A pending request blocks a new request for the item until it is resolved, also after `expiresAt` and before the expiry worker runs.
+- Person and unit ids match `^[A-Za-z0-9][A-Za-z0-9._@-]{0,127}$`; `:` is reserved for system actors such as `system:expiry`.
+- The verifier reports the first chain finding only, then every invalid checkpoint, the lowest mismatching checkpoint and the unanchored range. `unanchored` alone exits 0.
+
+### ADR: Aspire 17 AppHost format and images (from spike 4)
+- The plan named `Aspire.AppHost.Sdk` 17; the 17.0.1 templates no longer use it. The AppHost is a `Microsoft.NET.Sdk` project with `Aspire.Hosting.AppHost` 17.0.1 and `aspire.config.json`; projects are added with `AddDotnetProject(name, path)` from `Aspire.Hosting.Dotnet`.
+- Building a C# AppHost downloads the Aspire CLI bundle (about 380 MB). The AppHost and Aspire-hosted tests stay out of the CI solution build; CI integration tests use Testcontainers.
+- Aspire 17.0.1 pulls `Microsoft.Bcl.Cryptography` 10.0.15 (NU1903 with warnings as errors); pin 10.0.16 centrally.
+- Pinned images: Service Bus emulator `mcr.microsoft.com/azure-messaging/servicebus-emulator:2.0.1@sha256:5a96d893b245031740f7d46e0fe5ff282d24b78c4b7d761dd57590f3f010a9b3`; SQL Server `mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff`.
+
 ## Spikes
+
+### Spike 4: Service Bus emulator scheduled messages: PASS
+- Image: emulator 2.0.1 (digest above) on SQL Server 2022 CU28; repeated on SQL Server 2025 CU11 with the same result.
+- `ScheduleMessageAsync` for +5, +10, +15, +20 and +30 s: no message arrived early; all arrived 32-92 ms after the scheduled time (two runs).
+- Duplicate detection on `MessageId` works for scheduled sends: a second schedule with the same id succeeds but only one message is delivered. Maximum duplicate-detection window in the emulator is 5 minutes.
+- `CancelScheduledMessageAsync` returns without error but the message is still delivered. The design never cancels; the expiry handler is idempotent.
+- The emulator assigns a new sequence number on delivery: key handling on `MessageId`, never on the sequence number.
+- Testcontainers.ServiceBus 4.17.0 pins by digest through the builder constructor, can reuse an existing SQL Server container on a shared network, and needs `WithAcceptLicenseAgreement(true)`. Startup about 35 s with cached images.
+- Aspire 17.0.1: `RunAsEmulator(e => e.WithSqlServer(sql))` backs the emulator with the app's SQL Server (3 containers: SQL Server, emulator, Azurite). `Aspire.Hosting.Testing` started the AppHost headless, healthy after 46 s, a 5 s scheduled message arrived 140 ms late, and dispose removed all containers.
 
 ## Rejected agent changes
