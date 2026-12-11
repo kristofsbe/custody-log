@@ -1,9 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Relational persistence: EF Core model, migrations, database roles and the ledger trigger. -->
+  <!-- Relational persistence: EF Core model, migrations, database roles, the ledger trigger and the
+       application transactions (every decision and every hash comes from core). -->
   <PropertyGroup>
     <!-- Microsoft.Data.SqlClient refuses to open connections in invariant globalization mode (also under dotnet ef). -->
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\core\CustodyLog.Core\CustodyLog.Core.csproj" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
