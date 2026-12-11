@@ -130,6 +130,41 @@ Not gated: `Directory.Packages.props` and lockfiles (version bumps need no gate 
 ### ADR: Canonical payload JSON whitespace wording
 - The canonical form has no whitespace between JSON tokens; whitespace inside strings is data. "No whitespace" in the payload ADR above means the same.
 
+### ADR: SQL Server as the database
+- **Decision:** SQL Server 2022 (a container locally and in CI; Azure SQL for the recorded deploy).
+- **Why:** it is what EF Core work in .NET teams most often runs on, and it has every database-level control this design uses: `rowversion` as a native concurrency token, filtered unique indexes, `INSTEAD OF` triggers, `CHECK` constraints, `DENY` permissions and snapshot isolation. The sibling repos already cover PostgreSQL.
+- **Cost:** the image is amd64 only; integration tests run on x86 machines (desk-1, GitHub-hosted `ubuntu-latest`).
+
+### ADR: Hand-built hash chain instead of SQL Server ledger tables
+- **Prior art:** SQL Server 2022 and Azure SQL ledger tables do the same job: append-only tables, a SHA-256 chain over transactions, database digests stored in immutable blob storage, `sp_verify_database_ledger`.
+- **Decision:** build the chain by hand.
+- **Why:** the project exists to show the mechanism (canonical encoding, one global chain, external signed anchor, locating the first changed entry). The verifier reads rows and blobs and needs no database engine; it reports `content-changed at seq N` instead of a pass/fail digest check; the encoding is portable to any database and reproduced by an independent Python reference. Ledger tables would tie the design to one engine.
+- **In production on Azure SQL only,** ledger tables are a reasonable choice and could be combined with this chain.
+
+### ADR: Least-privilege database principals
+- **Roles (migration `DatabaseEnforcement`):** `custody_app`: `SELECT, INSERT` on `ledger` with `DENY UPDATE, DELETE, ALTER`; `SELECT, UPDATE` on `ledger_head` with `DENY INSERT, DELETE, ALTER`; `SELECT, INSERT, UPDATE` on `items`, `handovers`, `expiry_outbox`; no `DELETE` and no DDL anywhere. `custody_verifier`: `SELECT` on `ledger` only. There is no separate ledger history table; the `DENY`s on `ledger` cover the whole history.
+- **Logins and users** come from `LoginProvisioner` (idempotent: creates the login or rotates its password, creates the user, adds it to the role). Names and passwords come from configuration; tests generate random ones. Migrations run as the owner, never as the app login.
+- **Trigger:** `INSTEAD OF UPDATE, DELETE` on `ledger` raises error 51000, so even the owner cannot change history by accident. An owner can disable it (tested): that is the threat the hash chain and the signed checkpoints address. `TRUNCATE` needs `ALTER` (denied to the app) and fires no trigger; an owner who truncates is caught by the checkpoints.
+- **Identity columns** (`actor`, `kind`, `holder`, `from_person`, `to_id`, `resolved_by`) use the binary collation `Latin1_General_100_BIN2` (see "Ordinal identity comparisons"); a test stores `officer-ana` and `Officer-Ana` as different people.
+- **Azure SQL deploy:** users would be managed-identity users (`CREATE USER ... FROM EXTERNAL PROVIDER`) added to the same roles; `LoginProvisioner` is for SQL logins in containers.
+
+### ADR: The head row is the append serialization point
+- **Decision:** `ledger_head` holds one row (`CHECK (id = 1)`; seq, entry hash, `rowversion`), seeded with seq 0 and GENESIS. An append (`LedgerAppender.StageAppendAsync`) runs in one transaction: read the head `WITH (UPDLOCK, HOLDLOCK)`, build the entry with seq + 1 and prevHash = head hash, insert it, move the head, commit.
+- **Why:** a second appender waits on the head lock and then sees the new head, so seq has no gaps and the chain cannot fork, without retries. `MAX(seq) + 1` would need retries or range locks under contention; an identity column leaves gaps on rollback, and the encoding requires none. `UNIQUE(seq)` and `UNIQUE(prev_hash)` stay as the backstop for code that bypasses the head.
+- **Cost:** one append at a time across the system, acceptable at evidence-room write rates. Lock order is head first. `binary(32)` silently pads shorter values, so the appender rejects hashes that are not 32 bytes.
+
+### ADR: Snapshot reads for the verifier
+- **Decision:** the migration turns on `ALLOW_SNAPSHOT_ISOLATION`; the verifier reads the ledger inside a `SNAPSHOT` transaction.
+- **Why:** the verifier must see one consistent ledger, and a long read must neither block appends nor wait for an open append transaction (both tested). `READ_COMMITTED_SNAPSHOT` stays off: it would change the read semantics of every app query for no gain (Azure SQL turns it on by default; the head lock serializes appends either way).
+
+### Integration tests and the database adapter (wave 1B)
+- **Separate solution.** Container tests live in `CustodyLog.Integration.slnx` and run with `mise run test:integration` (CI job `integration`). `verify` builds that solution (warnings as errors) but its `dotnet test` only covers `CustodyLog.slnx`, so it stays fast and needs no Docker. An `IsTestProject=false` switch does not work: `dotnet test` on Microsoft.Testing.Platform selects projects by `IsTestingPlatformApplication`.
+- **Fixtures** (`tests/CustodyLog.Testing`): `DatabaseFixture` (assembly fixture; one server container on its own network; every test creates its own migrated database with its own app and verifier logins), `BrokerFixture` (the Service Bus emulator backed by that server over the shared network) and `BlobStoreFixture`. Random host ports and random passwords; containers and the network are removed on dispose.
+- **Pinned images:** SQL Server and the emulator as in spike 4; Azurite `mcr.microsoft.com/azure-storage/azurite:3.38.0@sha256:c26024d62bf4a5b88a40968afd217234c00e1fc9a4790dc6105d1ca7979f6eec` (current `latest`).
+- **Microsoft.Data.SqlClient refuses invariant globalization mode**, so the adapter and the test projects set `InvariantGlobalization=false` (also needed for `dotnet ef`).
+- **Column `payload_json`,** as in `docs/ledger-encoding.md` section 7 (the wave brief said `payload`).
+- **EF migrations** are generated by `dotnet ef` (local tool `dotnet-ef` 10.0.16) and treated as generated code by the analyzers (`.editorconfig`); the hand-written SQL lives in `DatabaseEnforcement`, with `CREATE TRIGGER` wrapped in `EXEC` so the idempotent script works too.
+
 ## Spikes
 
 ### Spike 4: Service Bus emulator scheduled messages: PASS

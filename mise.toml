@@ -15,6 +15,11 @@ node = "24.24.0"
 DOTNET_CLI_TELEMETRY_OPTOUT = "1"
 DOTNET_NOLOGO = "1"
 DOTNET_SKIP_FIRST_TIME_EXPERIENCE = "1"
+# No MSBuild node reuse, MSBuild server or shared compiler: builds leave no daemons behind
+# (a daemon would inherit and hold the host-wide lock taken by test:integration).
+MSBUILDDISABLENODEREUSE = "1"
+DOTNET_CLI_USE_MSBUILD_SERVER = "0"
+UseSharedCompilation = "false"
 REDOCLY_TELEMETRY = "off"
 REDOCLY_SUPPRESS_UPDATE_NOTICE = "true"
 
@@ -25,6 +30,10 @@ run = "bash scripts/verify.sh"
 [tasks.proof]
 description = "Run proof scenarios: mise run proof <scenario...|all> --seed N"
 run = "bash scripts/proof.sh"
+
+[tasks."test:integration"]
+description = "Integration tests against real containers (needs Docker); not part of verify"
+run = "bash scripts/test-integration.sh"
 
 [tasks.fmt]
 description = "Format C# with CSharpier"

@@ -1,0 +1,10 @@
+<Solution>
+  <!-- Integration tests (Docker containers). Built by `mise run verify`, run by `mise run test:integration`. -->
+  <Folder Name="/adapters/">
+    <Project Path="adapters/CustodyLog.Adapters.Sql/CustodyLog.Adapters.Sql.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CustodyLog.Adapters.Sql.Tests/CustodyLog.Adapters.Sql.Tests.csproj" />
+    <Project Path="tests/CustodyLog.Testing/CustodyLog.Testing.csproj" />
+  </Folder>
+</Solution>
