@@ -31,6 +31,10 @@ run = "bash scripts/verify.sh"
 description = "Run proof scenarios: mise run proof <scenario...|all> --seed N"
 run = "bash scripts/proof.sh"
 
+[tasks."proof:pack"]
+description = "Zip proof/out/<sha> (summaries, casts, trace), TRX test reports and the Stryker report: mise run proof:pack [--run-tests] [--name NAME]"
+run = "bash scripts/proof-pack.sh"
+
 [tasks."test:integration"]
 description = "Integration tests against real containers (needs Docker); not part of verify"
 run = "bash scripts/test-integration.sh"
