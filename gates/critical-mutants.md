@@ -2,6 +2,8 @@
 
 Stryker.NET 5.2.0 on `core/CustodyLog.Core` (config `core/stryker-config.json`, MTP runner). Each mutant below must be **killed**. A survivor here fails the gate, whatever the overall score.
 
+The gate itself reads `gates/critical-mutants.json`: the score floor (90 %) and each row below as one or more concrete Stryker mutants (file, mutator name, original and replacement code; the `row` member points to this table). `scripts/check-critical-mutants.sh` runs it on the Stryker JSON report in the nightly and release workflows. Change both files together.
+
 How it was run (properties run fewer iterations per seed under mutation, on a fixed seed):
 
 ```
@@ -41,3 +43,7 @@ Accepted survivors:
 - Equivalent mutants: `a < b ? -1 : 1` to `<=` and `order < 0` to `<=` (equality is handled just before); `damageSeq <= 0` to `< 0` and `highest > 0` to `>= 0` (the other operand decides at 0); `position + 4 > length` to `>=` and parser `return false` at end of input (the next check fails at end of input anyway); the overflow guard bound in `Timestamp.TryAddSeconds`; the base64url decode status check (the character filter, length check and re-encode comparison already reject the same inputs); `[]` to `[default]` for values only used on a failure path (`out` arrays) and for the empty unit list of `Caller.Person` (a null unit never equals a target id).
 - `Payload.GetHashCode` dropping the key term: killed by a test added after this run (`PayloadBasics`).
 - Defensive code with a second line of defence: `throw` statements in `CheckpointIssuer` and `Es256SignatureVerifier` whose removal leads to the same `ArgumentException` one call later; `key.Dispose()` calls (not observable in a test).
+
+## Gate run (2026-12-11, proof lane)
+
+Same command, after the worker and proof changes: score **93.46 %** (843 detected, 59 undetected); `scripts/check-critical-mutants.sh` matched all 21 entries of `gates/critical-mutants.json` (row 16 matches twice: the same check in `Resolve` and `Expire`), all killed. With the status of entry 1 set to `Survived` in a copy of that report, the script exits 1.
