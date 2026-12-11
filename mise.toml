@@ -10,6 +10,7 @@ jq = "1.8.2"
 node = "24.24.0"
 "npm:@redocly/cli" = "2.90.0"
 "aqua:asciinema/asciinema" = "3.2.1"
+"aqua:asciinema/agg" = "1.7.0"
 
 [env]
 DOTNET_CLI_TELEMETRY_OPTOUT = "1"
