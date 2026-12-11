@@ -41,8 +41,9 @@ public sealed class CheckpointStoreAndJobTests(DatabaseFixture server, BlobStore
         using var world = await World.CreateAsync(server, blobs);
         var store = new BlobCheckpointStore(world.ContainerClient);
         using var signer = LocalEcdsaSigner.Generate("job-key");
+        using var trusted = TrustedKeys.ForCheckpointJob(signer, []);
         var reader = new LedgerSnapshotReader(world.Database.VerifierConnectionString);
-        var job = new CheckpointJob(reader.ReadHeadAsync, store, signer, world.Time);
+        var job = new CheckpointJob(reader.ReadAllAsync, store, trusted, signer, world.Time);
 
         Assert.Equal(CheckpointOutcome.EmptyLedger, (await job.RunOnceAsync(Ct)).Outcome);
         Assert.Empty(await store.ListAsync(Ct));
@@ -78,10 +79,12 @@ public sealed class CheckpointStoreAndJobTests(DatabaseFixture server, BlobStore
 
         // The other run's checkpoint appears after this run listed the store (a race).
         using var signer = LocalEcdsaSigner.Generate("job-key");
+        using var trusted = TrustedKeys.ForCheckpointJob(signer, []);
         var reader = new LedgerSnapshotReader(world.Database.VerifierConnectionString);
         var job = new CheckpointJob(
-            reader.ReadHeadAsync,
+            reader.ReadAllAsync,
             new ListsNothing(store),
+            trusted,
             signer,
             world.Time
         );
@@ -104,9 +107,7 @@ public sealed class CheckpointStoreAndJobTests(DatabaseFixture server, BlobStore
         var run = await world.CheckpointAsync();
         Assert.Equal(1, run.ExitCode);
         Assert.Equal(
-            [
-                "not written: the ledger head (seq 2) conflicts with checkpoint seq 4; run custody verify",
-            ],
+            ["not written: ledger verification failed: checkpoint-mismatch at seq 4"],
             run.Lines
         );
         Assert.Single(await new BlobCheckpointStore(world.ContainerClient).ListAsync(Ct));
@@ -134,6 +135,123 @@ public sealed class CheckpointStoreAndJobTests(DatabaseFixture server, BlobStore
             [4UL],
             (await new BlobCheckpointStore(world.ContainerClient).ListAsync(Ct)).Select(c => c.Seq)
         );
+    }
+
+    [Fact]
+    public async Task JobSignsAHealthyLedgerAndAnUnanchoredTail()
+    {
+        using var world = await World.CreateAsync(server, blobs);
+        await world.AppendAsync(3);
+        var first = await world.CheckpointAsync();
+        Assert.Equal(0, first.ExitCode);
+        Assert.Equal(["checkpoint written: seq 3"], first.Lines);
+
+        // Only an unanchored tail above a matching checkpoint: still signed, at the recomputed head.
+        await world.AppendAsync(2);
+        Assert.Equal(["ok", "unanchored: seq 4..5"], (await world.VerifyAsync()).Lines);
+        var second = await world.CheckpointAsync();
+        Assert.Equal(0, second.ExitCode);
+        Assert.Equal(["checkpoint written: seq 5"], second.Lines);
+
+        var verify = await world.VerifyAsync();
+        Assert.Equal(0, verify.ExitCode);
+        Assert.Equal(["ok"], verify.Lines);
+        var latest = (await new BlobCheckpointStore(world.ContainerClient).ListAsync(Ct))[^1];
+        Assert.True(CheckpointDocument.TryParse(latest.Document, out var signed, out _));
+        Assert.Equal(world.Head, new ChainHead(signed.Fields.Seq, signed.Fields.HeadHash));
+    }
+
+    [Fact]
+    public async Task JobRefusesWhenAPriorCheckpointIsNotSignedByATrustedKey()
+    {
+        using var world = await World.CreateAsync(server, blobs);
+        await world.AppendAsync(2);
+        var store = new BlobCheckpointStore(world.ContainerClient);
+
+        // A checkpoint under the job's own key id, signed by another key: forged or foreign.
+        using var forger = LocalEcdsaSigner.Generate(KeyIds.LocalDefault);
+        var forged = await CheckpointIssuer.IssueAsync(
+            forger,
+            world.Head,
+            Timestamp.FromDateTimeOffset(world.Time.Now),
+            Ct
+        );
+        Assert.True(await store.TryCreateAsync(forged.BlobName, forged.Document, Ct));
+        await world.AppendAsync(1);
+
+        var run = await world.CheckpointAsync();
+        Assert.Equal(1, run.ExitCode);
+        Assert.Equal(
+            ["not written: ledger verification failed: bad-signature checkpoint seq 2"],
+            run.Lines
+        );
+        Assert.Equal([2UL], (await store.ListAsync(Ct)).Select(c => c.Seq));
+    }
+
+    [Fact]
+    public async Task JobTrustsAnEarlierKeyOnlyWhenItIsGiven()
+    {
+        using var world = await World.CreateAsync(server, blobs);
+        await world.AppendAsync(2);
+        var store = new BlobCheckpointStore(world.ContainerClient);
+
+        // A checkpoint signed before a key rotation with the earlier key "key-0".
+        using var earlier = LocalEcdsaSigner.Generate("key-0");
+        var issued = await CheckpointIssuer.IssueAsync(
+            earlier,
+            world.Head,
+            Timestamp.FromDateTimeOffset(world.Time.Now),
+            Ct
+        );
+        Assert.True(await store.TryCreateAsync(issued.BlobName, issued.Document, Ct));
+        await world.AppendAsync(1);
+
+        var untrusted = await world.CheckpointAsync();
+        Assert.Equal(1, untrusted.ExitCode);
+        Assert.Equal(
+            ["not written: ledger verification failed: bad-signature checkpoint seq 2"],
+            untrusted.Lines
+        );
+
+        var earlierKey = Path.Combine(Path.GetTempPath(), "custody-key-0-" + Secrets.NewSuffix());
+        await File.WriteAllTextAsync(earlierKey, earlier.PublicKeyPem, Ct);
+        try
+        {
+            var trusted = await world.CheckpointAsync("--public-key", "key-0=" + earlierKey);
+            Assert.Equal(0, trusted.ExitCode);
+            Assert.Equal(["checkpoint written: seq 3"], trusted.Lines);
+        }
+        finally
+        {
+            File.Delete(earlierKey);
+        }
+    }
+
+    [Fact]
+    public async Task ManagedKeyWithoutATrustedPublicKeyCannotRun()
+    {
+        using var world = await World.CreateAsync(server, blobs);
+        await world.AppendAsync(1);
+        var run = await world.RunAsync(
+            "checkpoint",
+            "--sql",
+            world.Database.VerifierConnectionString,
+            "--blob",
+            world.BlobConnectionString,
+            "--container",
+            world.Container,
+            "--key-uri",
+            "https://example.invalid/keys/checkpoint/1",
+            "--key-id",
+            "managed-1"
+        );
+        Assert.Equal(2, run.ExitCode);
+        Assert.Contains(
+            "custody checkpoint: could not run: trusted keys:",
+            run.Error,
+            StringComparison.Ordinal
+        );
+        Assert.Empty(await new BlobCheckpointStore(world.ContainerClient).ListAsync(Ct));
     }
 
     [Fact]

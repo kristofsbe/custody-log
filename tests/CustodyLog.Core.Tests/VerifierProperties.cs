@@ -63,6 +63,10 @@ public sealed class VerifierProperties
                     Model(checkpoints, damage: null, highest: chain.Count, rewrittenFrom: null),
                     report.Lines
                 );
+                Assert.Equal(
+                    chain.Count == 0 ? ChainHead.Empty : chain[^1].Head,
+                    report.VerifiedHead
+                );
             },
             print: t => Gens.Print(Gens.Rows(t.Chain))
         );
@@ -91,6 +95,13 @@ public sealed class VerifierProperties
 
                 var finding = Assert.IsAssignableFrom<ChainFinding>(report.Findings[0]);
                 Assert.Equal(expected(chain.Count), finding);
+                // The verified head is the recomputed head of the original prefix, never past the damage.
+                var verified = report.VerifiedHead;
+                Assert.True(verified.Seq <= (ulong)finding.Seq);
+                Assert.Equal(
+                    verified.Seq == 0 ? ChainHead.Empty : chain[(int)verified.Seq - 1].Head,
+                    verified
+                );
                 Assert.Equal(
                     Model(checkpoints, finding, highest, rewrittenFrom: null),
                     report.Lines
