@@ -148,6 +148,7 @@ public sealed class WorkerTests(
                 ("Worker:CheckpointIntervalSeconds", "1"),
                 ("Worker:SigningKeyPath", keys.PrivateKeyPath),
                 ("Worker:CreateCheckpointContainer", "true"),
+                ("ConnectionStrings:Verifier", world.Database.VerifierConnectionString),
                 // As the Aspire blob container resource provides it: the container name inside the string.
                 (
                     "ConnectionStrings:checkpoints",

@@ -7,6 +7,9 @@ internal sealed class WorkerOptions
 
     /// <summary>Connection string names: database (app login), message broker, checkpoint blob storage.</summary>
     public const string DatabaseConnection = "Custody";
+
+    /// <summary>Optional: the verifier login (SELECT on the ledger only) for the checkpoint job's head read.</summary>
+    public const string VerifierConnection = "Verifier";
     public const string BrokerConnection = "messaging";
     public const string CheckpointsConnection = "checkpoints";
 

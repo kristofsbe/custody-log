@@ -81,6 +81,11 @@ var appConnection = ReferenceExpression.Create(
     $"Server={sql.Resource.Host},{sql.Resource.Port};Initial Catalog={Database};User ID={AppLogin};Password={appPassword};TrustServerCertificate=true"
 );
 
+// The checkpoint job reads the head as the verifier login (SELECT on the ledger only).
+var verifierConnection = ReferenceExpression.Create(
+    $"Server={sql.Resource.Host},{sql.Resource.Port};Initial Catalog={Database};User ID={VerifierLogin};Password={verifierPassword};TrustServerCertificate=true"
+);
+
 builder
     .AddDotnetProject("api", "../CustodyLog.Api/CustodyLog.Api.csproj")
     .WithHttpEndpoint(env: "ASPNETCORE_HTTP_PORTS")
@@ -91,6 +96,7 @@ builder
 builder
     .AddDotnetProject("worker", "../CustodyLog.Worker/CustodyLog.Worker.csproj")
     .WithEnvironment("ConnectionStrings__Custody", appConnection)
+    .WithEnvironment("ConnectionStrings__Verifier", verifierConnection)
     .WithReference(messaging)
     .WithReference(checkpoints)
     .WithEnvironment("Worker__SigningKeyPath", Path.Combine(keyDir, "local-dev-1.key.pem"))

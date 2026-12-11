@@ -95,14 +95,22 @@ internal static class WorkerHost
 
         if (options.CheckpointIntervalSeconds > 0)
         {
-            await AddCheckpointSchedulerAsync(builder, options, database, cancellationToken);
+            await AddCheckpointSchedulerAsync(
+                builder,
+                options,
+                builder.Configuration.GetConnectionString(WorkerOptions.VerifierConnection)
+                    is { Length: > 0 } verifier
+                    ? verifier
+                    : database,
+                cancellationToken
+            );
         }
     }
 
     private static async Task AddCheckpointSchedulerAsync(
         HostApplicationBuilder builder,
         WorkerOptions options,
-        string database,
+        string ledgerReadConnection,
         CancellationToken cancellationToken
     )
     {
@@ -119,7 +127,7 @@ internal static class WorkerHost
         builder.Services.AddSingleton(signer);
         builder.Services.AddHostedService(services =>
         {
-            var reader = new LedgerSnapshotReader(database);
+            var reader = new LedgerSnapshotReader(ledgerReadConnection);
             var job = new CheckpointJob(
                 reader.ReadHeadAsync,
                 store,
