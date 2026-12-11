@@ -66,6 +66,8 @@ internal static class WorkerHost
         builder.Services.AddSingleton(services =>
         {
             var logger = services.GetRequiredService<ILogger<ExpiryConsumer>>();
+            // No observer in production; tests and proof scenarios register one to read outcomes per message id.
+            var observers = services.GetServices<IExpiryOutcomeObserver>().ToArray();
             return new ExpiryConsumer(
                 services.GetRequiredService<ServiceBusClient>(),
                 options.ExpiryQueue,
@@ -75,12 +77,43 @@ internal static class WorkerHost
                 {
                     WorkerLog.ConsumerError(logger, error);
                     return Task.CompletedTask;
+                },
+                onHandled: handled =>
+                {
+                    WorkerLog.MessageHandled(
+                        logger,
+                        handled.MessageId,
+                        handled.HandoverId,
+                        handled.Outcome
+                    );
+                    foreach (var observer in observers)
+                    {
+                        observer.OnHandled(handled);
+                    }
                 }
             );
         });
         builder.Services.AddHostedService(services => new ExpiryConsumerService(
             services.GetRequiredService<ExpiryConsumer>()
         ));
+
+        if (options.RecoveryIntervalSeconds > 0)
+        {
+            builder.Services.AddSingleton(services => new ExpiryRecovery(
+                createContext,
+                services.GetRequiredService<IExpiryScheduler>(),
+                TimeSpan.FromSeconds(Math.Max(1, options.RecoveryGraceSeconds)),
+                TimeSpan.FromSeconds(Math.Max(1, options.RecoveryMaxBackoffSeconds)),
+                services.GetRequiredService<ILogger<ExpiryRecovery>>()
+            ));
+            builder.Services.AddHostedService(services => new RecoveryService(
+                services.GetRequiredService<ExpiryRecovery>(),
+                TimeSpan.FromSeconds(options.RecoveryIntervalSeconds),
+                Math.Max(1, options.RecoveryBatchSize),
+                services.GetRequiredService<TimeProvider>(),
+                services.GetRequiredService<ILogger<RecoveryService>>()
+            ));
+        }
 
         builder
             .Services.AddHealthChecks()
@@ -237,4 +270,15 @@ internal static partial class WorkerLog
         Message = "Expiry consumer error; the broker redelivers the message"
     )]
     public static partial void ConsumerError(ILogger logger, Exception exception);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Expiry message {MessageId} for handover {HandoverId}: {Outcome}"
+    )]
+    public static partial void MessageHandled(
+        ILogger logger,
+        string messageId,
+        Guid handoverId,
+        ExpiryOutcomeKind outcome
+    );
 }

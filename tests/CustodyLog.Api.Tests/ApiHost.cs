@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -29,12 +31,16 @@ internal sealed class ApiHost : WebApplicationFactory<Program>
     );
 
     private readonly string _connectionString;
+    private readonly IInterceptor? _interceptor;
 
-    public ApiHost(CustodyDatabase database)
+    /// <param name="database">The test database (app login).</param>
+    /// <param name="interceptor">Test-only EF Core interceptor added to the API's context (never in Program).</param>
+    public ApiHost(CustodyDatabase database, IInterceptor? interceptor = null)
     {
         ArgumentNullException.ThrowIfNull(database);
         Database = database;
         _connectionString = database.AppConnectionString;
+        _interceptor = interceptor;
     }
 
     /// <summary>A host without a database (enough for the OpenAPI document).</summary>
@@ -95,6 +101,7 @@ internal sealed class ApiHost : WebApplicationFactory<Program>
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Custody", _connectionString);
         builder.ConfigureTestServices(services =>
+        {
             services.PostConfigure<JwtBearerOptions>(
                 JwtBearerDefaults.AuthenticationScheme,
                 options =>
@@ -103,7 +110,13 @@ internal sealed class ApiHost : WebApplicationFactory<Program>
                     options.TokenValidationParameters.ValidAudience = Audience;
                     options.TokenValidationParameters.IssuerSigningKey = SigningKey;
                 }
-            )
-        );
+            );
+            if (_interceptor is { } interceptor)
+            {
+                services.ConfigureDbContext<CustodyDbContext>(options =>
+                    options.AddInterceptors(interceptor)
+                );
+            }
+        });
     }
 }

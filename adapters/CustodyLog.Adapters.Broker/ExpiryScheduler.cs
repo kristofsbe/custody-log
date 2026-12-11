@@ -10,6 +10,12 @@ public interface IExpiryScheduler
     /// the same handover again within the queue's duplicate-detection window delivers one message.
     /// </summary>
     Task ScheduleAsync(Guid handoverId, DateTimeOffset dueAt, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Sends recovery attempt <paramref name="attempt"/> for <paramref name="handoverId"/> for delivery now
+    /// (message id <c>&lt;handoverId&gt;/recovery/&lt;attempt&gt;</c>, see <see cref="ExpiryMessages.CreateRecovery"/>).
+    /// </summary>
+    Task SendRecoveryAsync(Guid handoverId, int attempt, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -31,6 +37,20 @@ public sealed class ExpiryScheduler(ServiceBusSender sender) : IExpiryScheduler
         await sender.ScheduleMessageAsync(
             ExpiryMessages.Create(handoverId),
             dueAt,
+            cancellationToken
+        );
+    }
+
+    /// <inheritdoc />
+    public async Task SendRecoveryAsync(
+        Guid handoverId,
+        int attempt,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(sender);
+        await sender.SendMessageAsync(
+            ExpiryMessages.CreateRecovery(handoverId, attempt),
             cancellationToken
         );
     }

@@ -40,6 +40,14 @@ namespace CustodyLog.Adapters.Sql.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("due_at");
 
+                    b.Property<DateTime?>("NextRecoveryAt")
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("next_recovery_at");
+
+                    b.Property<int>("RecoveryAttempts")
+                        .HasColumnType("int")
+                        .HasColumnName("recovery_attempts");
+
                     b.HasKey("HandoverId")
                         .HasName("pk_expiry_outbox");
 
@@ -50,6 +58,8 @@ namespace CustodyLog.Adapters.Sql.Migrations
                     b.ToTable("expiry_outbox", null, t =>
                         {
                             t.HasCheckConstraint("ck_expiry_outbox_attempts", "[attempts] >= 0");
+
+                            t.HasCheckConstraint("ck_expiry_outbox_recovery_attempts", "[recovery_attempts] >= 0");
                         });
                 });
 

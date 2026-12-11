@@ -22,6 +22,21 @@ internal sealed class WorkerOptions
     /// <summary>Outbox rows per pass.</summary>
     public int DispatchBatchSize { get; set; } = 50;
 
+    /// <summary>Seconds between recovery passes for lost expiry messages; 0 turns the recovery pass off.</summary>
+    public int RecoveryIntervalSeconds { get; set; } = 60;
+
+    /// <summary>
+    /// A pending handover is recovered only this long after its <c>expiresAt</c> (database clock), so the
+    /// scheduled message and its retries get their chance first. Also the first backoff.
+    /// </summary>
+    public int RecoveryGraceSeconds { get; set; } = 120;
+
+    /// <summary>Recovery messages per pass at most.</summary>
+    public int RecoveryBatchSize { get; set; } = 20;
+
+    /// <summary>Longest wait between two recovery attempts for one handover (the backoff doubles up to it).</summary>
+    public int RecoveryMaxBackoffSeconds { get; set; } = 3600;
+
     /// <summary>Seconds between checkpoint runs; 0 turns the checkpoint scheduler off.</summary>
     public int CheckpointIntervalSeconds { get; set; } = 60;
 

@@ -33,7 +33,7 @@ internal sealed partial class ExpiryHandler(
         {
             case ExpireGranted:
                 LogExpired(handoverId);
-                return ExpiryOutcome.Done;
+                return ExpiryOutcome.Expired;
             case ExpireNotDue notDue:
                 var now = await DbClock.NowAsync(db, cancellationToken);
                 var remaining = TimeSpan.FromMicroseconds(notDue.ExpiresAt.Micros - now.Micros);
@@ -41,9 +41,9 @@ internal sealed partial class ExpiryHandler(
                 return ExpiryOutcome.NotDue(remaining);
             case null:
                 LogUnknown(handoverId);
-                return ExpiryOutcome.Done;
+                return ExpiryOutcome.NoOp;
             default:
-                return ExpiryOutcome.Done;
+                return ExpiryOutcome.NoOp;
         }
     }
 

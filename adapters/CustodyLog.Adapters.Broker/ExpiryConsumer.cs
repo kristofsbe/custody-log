@@ -3,18 +3,53 @@ using Azure.Messaging.ServiceBus;
 namespace CustodyLog.Adapters.Broker;
 
 /// <summary>What the expiry handler did with one message.</summary>
-/// <param name="NotDueFor">
-/// Null when nothing more is to be done (expired now, already resolved, duplicate or unknown handover).
-/// Otherwise the message arrived before <c>expiresAt</c> by the database clock: nothing was changed and the
-/// message is put back this much later. A handover is never expired early.
-/// </param>
-public readonly record struct ExpiryOutcome(TimeSpan? NotDueFor)
+public enum ExpiryOutcomeKind
 {
-    /// <summary>The message needs no further action.</summary>
-    public static ExpiryOutcome Done => new(null);
+    /// <summary>The handover was pending and due: <c>HandoverExpired</c> was appended.</summary>
+    Expired,
+
+    /// <summary>Nothing changed: already resolved (accepted, declined, expired), a duplicate or an unknown handover.</summary>
+    NoOp,
+
+    /// <summary>The message arrived before <c>expiresAt</c>: nothing changed and a new message was scheduled.</summary>
+    Rescheduled,
+}
+
+/// <summary>What the expiry handler did with one message.</summary>
+/// <param name="Kind">Expired, no-op or rescheduled.</param>
+/// <param name="NotDueFor">
+/// Set only for <see cref="ExpiryOutcomeKind.Rescheduled"/>: the message arrived before <c>expiresAt</c> by the
+/// database clock, nothing was changed and the message is put back this much later. A handover is never
+/// expired early.
+/// </param>
+public readonly record struct ExpiryOutcome(ExpiryOutcomeKind Kind, TimeSpan? NotDueFor)
+{
+    /// <summary><c>HandoverExpired</c> was appended.</summary>
+    public static ExpiryOutcome Expired => new(ExpiryOutcomeKind.Expired, null);
+
+    /// <summary>The message changed nothing and needs no further action.</summary>
+    public static ExpiryOutcome NoOp => new(ExpiryOutcomeKind.NoOp, null);
 
     /// <summary>The handover is not due yet; try again after <paramref name="remaining"/>.</summary>
-    public static ExpiryOutcome NotDue(TimeSpan remaining) => new(remaining);
+    public static ExpiryOutcome NotDue(TimeSpan remaining) =>
+        new(ExpiryOutcomeKind.Rescheduled, remaining);
+}
+
+/// <summary>One completed expiry message: its message id, the handover and what the handler did.</summary>
+public sealed record ExpiryMessageHandled(
+    string MessageId,
+    Guid HandoverId,
+    ExpiryOutcomeKind Outcome
+);
+
+/// <summary>
+/// Receives the outcome of every completed expiry message. The worker logs each one; tests and proof scenarios
+/// register an observer to check the outcome of a specific message id.
+/// </summary>
+public interface IExpiryOutcomeObserver
+{
+    /// <summary>Called once per completed message; must not throw.</summary>
+    void OnHandled(ExpiryMessageHandled handled);
 }
 
 /// <summary>
@@ -34,6 +69,7 @@ public sealed class ExpiryConsumer : IAsyncDisposable
     private readonly Func<Guid, CancellationToken, Task<ExpiryOutcome>> _handle;
     private readonly TimeProvider _time;
     private readonly Func<Exception, Task> _onError;
+    private readonly Action<ExpiryMessageHandled>? _onHandled;
 
     /// <param name="client">Client for the namespace.</param>
     /// <param name="queueName">The expiry queue.</param>
@@ -41,15 +77,18 @@ public sealed class ExpiryConsumer : IAsyncDisposable
     /// <param name="time">Clock for rescheduling early messages.</param>
     /// <param name="onError">Receives processing errors (logging); the broker redelivers the message.</param>
     /// <param name="maxConcurrentCalls">Parallel handlers.</param>
+    /// <param name="onHandled">Receives the message id and outcome of each message after it was completed.</param>
     public ExpiryConsumer(
         ServiceBusClient client,
         string queueName,
         Func<Guid, CancellationToken, Task<ExpiryOutcome>> handle,
         TimeProvider time,
         Func<Exception, Task> onError,
-        int maxConcurrentCalls = 4
+        int maxConcurrentCalls = 4,
+        Action<ExpiryMessageHandled>? onHandled = null
     )
     {
+        _onHandled = onHandled;
         ArgumentNullException.ThrowIfNull(client);
         ArgumentException.ThrowIfNullOrEmpty(queueName);
         ArgumentNullException.ThrowIfNull(handle);
@@ -111,6 +150,9 @@ public sealed class ExpiryConsumer : IAsyncDisposable
         }
 
         await args.CompleteMessageAsync(args.Message, args.CancellationToken);
+        _onHandled?.Invoke(
+            new ExpiryMessageHandled(args.Message.MessageId, handoverId, outcome.Kind)
+        );
     }
 
     private Task OnErrorAsync(ProcessErrorEventArgs args) => _onError(args.Exception);
