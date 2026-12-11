@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Checkpoint signers (core's IChainSigner): a local P-256 key for development and a non-exportable
+       managed key in production; trusted public keys for the verifier. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\core\CustodyLog.Core\CustodyLog.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Azure.Security.KeyVault.Keys" />
+    <PackageReference Include="Azure.Identity" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CustodyLog.Adapters.Signing.Tests" />
+  </ItemGroup>
+</Project>

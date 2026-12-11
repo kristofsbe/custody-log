@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- `custody`: verify the ledger against the signed checkpoints, run the checkpoint job once, make a
+       local development key pair. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>custody</AssemblyName>
+    <RootNamespace>CustodyLog.Cli</RootNamespace>
+    <!-- Microsoft.Data.SqlClient refuses to open connections in invariant globalization mode. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CustodyLog.Cli.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\core\CustodyLog.Core\CustodyLog.Core.csproj" />
+    <ProjectReference Include="..\..\adapters\CustodyLog.Adapters.Signing\CustodyLog.Adapters.Signing.csproj" />
+    <ProjectReference Include="..\..\adapters\CustodyLog.Adapters.Blob\CustodyLog.Adapters.Blob.csproj" />
+    <ProjectReference Include="..\..\adapters\CustodyLog.Adapters.LedgerReader\CustodyLog.Adapters.LedgerReader.csproj" />
+  </ItemGroup>
+</Project>
