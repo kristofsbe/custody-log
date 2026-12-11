@@ -2,6 +2,7 @@ using System.Globalization;
 using Azure.Messaging.ServiceBus;
 using CustodyLog.Adapters.Sql;
 using CustodyLog.Adapters.Sql.Commands;
+using CustodyLog.Adapters.Sql.Outbox;
 using CustodyLog.Adapters.Sql.Rows;
 using CustodyLog.Core;
 using CustodyLog.Core.Handovers;
@@ -130,6 +131,16 @@ internal sealed class WorkerWorld
         return await db
             .ExpiryOutbox.AsNoTracking()
             .SingleAsync(o => o.HandoverId == handoverId, Ct);
+    }
+
+    /// <summary>
+    /// A lost expiry message: the outbox row is marked dispatched but nothing reaches the broker, as when
+    /// every delivery of the message failed and it was dead-lettered.
+    /// </summary>
+    public async Task LoseExpiryMessageAsync(Guid handoverId)
+    {
+        await using var db = CreateContext();
+        Assert.True(await new ExpiryOutboxStore(db).MarkDispatchedAsync(handoverId, Ct));
     }
 
     public async Task<ItemRow> ItemAsync(Guid itemId)

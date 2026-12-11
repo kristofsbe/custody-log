@@ -25,6 +25,7 @@ public sealed class WorkerTests(
 ) : IClassFixture<BrokerFixture>, IClassFixture<BlobStoreFixture>
 {
     private const int ExpiresIn = 30;
+    private const int RecoveryGrace = 2;
     private static readonly TimeSpan ExpiryTimeout = TimeSpan.FromSeconds(120);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -131,6 +132,48 @@ public sealed class WorkerTests(
     }
 
     [Fact]
+    public async Task LostExpiryMessageStaysPendingWithoutRecoveryAndExpiresOnceWithIt()
+    {
+        var world = await WorkerWorld.CreateAsync(server, broker);
+        var lost = await world.RequestHandoverAsync(ExpiresIn);
+        await world.LoseExpiryMessageAsync(lost.Id);
+        var graceOver = Timestamp.FromUtcDateTime(lost.ExpiresAt.AddSeconds(RecoveryGrace + 3));
+
+        // Without the recovery pass nothing ever expires the handover.
+        using (var host = await world.BuildHostAsync(Recovery(intervalSeconds: 0)))
+        {
+            await host.StartAsync(Ct);
+            await WorkerWorld.WaitUntilAsync(
+                async () => await world.DbNowAsync() > graceOver,
+                ExpiryTimeout,
+                "expiresAt plus the grace period"
+            );
+            await host.StopAsync(Ct);
+        }
+
+        Assert.Equal(HandoverStatus.Pending, (await world.HandoverAsync(lost.Id)).Status);
+        Assert.Empty(await world.EntriesAsync("HandoverExpired", lost.Id));
+
+        using (var host = await world.BuildHostAsync(Recovery(intervalSeconds: 1)))
+        {
+            await host.StartAsync(Ct);
+            await WorkerWorld.WaitUntilAsync(
+                async () => (await world.EntriesAsync("HandoverExpired", lost.Id)).Count > 0,
+                TimeSpan.FromSeconds(30),
+                "HandoverExpired through the recovery pass"
+            );
+            await world.WaitForEmptyQueueAsync(TimeSpan.FromSeconds(60));
+            await host.StopAsync(Ct);
+        }
+
+        var expired = Assert.Single(await world.EntriesAsync("HandoverExpired", lost.Id));
+        Assert.Equal("system:expiry", expired.Actor);
+        Assert.Equal(HandoverStatus.Expired, (await world.HandoverAsync(lost.Id)).Status);
+        Assert.Equal(WorkerWorld.Sender, (await world.ItemAsync(lost.ItemId)).Holder);
+        await AssertChainIntactAsync(world);
+    }
+
+    [Fact]
     public async Task CheckpointSchedulerAnchorsTheCommittedHead()
     {
         var world = await WorkerWorld.CreateAsync(server, broker);
@@ -196,6 +239,19 @@ public sealed class WorkerTests(
         );
         Assert.Contains("Worker:TrustedPublicKeyPaths", error.Message, StringComparison.Ordinal);
     }
+
+    /// <summary>Recovery settings: a pass every <paramref name="intervalSeconds"/> (0 = off), a short grace period.</summary>
+    private static (string, string?)[] Recovery(int intervalSeconds) =>
+        [
+            (
+                "Worker:RecoveryIntervalSeconds",
+                intervalSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            ),
+            (
+                "Worker:RecoveryGraceSeconds",
+                RecoveryGrace.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            ),
+        ];
 
     private static async Task WaitForCheckpointAsync(BlobCheckpointStore store, ulong seq) =>
         await WorkerWorld.WaitUntilAsync(
