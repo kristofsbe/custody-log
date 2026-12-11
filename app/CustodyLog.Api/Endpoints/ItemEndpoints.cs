@@ -14,7 +14,7 @@ internal static class ItemEndpoints
         var items = app.MapGroup("/items").WithTags("items");
 
         items
-            .MapPost("/", RegisterItemAsync)
+            .MapPost("", RegisterItemAsync)
             .WithName("registerItem")
             .Accepts<RegisterItemRequest>("application/json")
             .Produces(StatusCodes.Status401Unauthorized);

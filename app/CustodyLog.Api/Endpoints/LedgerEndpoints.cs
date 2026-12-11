@@ -16,7 +16,7 @@ internal static class LedgerEndpoints
         var ledger = app.MapGroup("/ledger").WithTags("ledger");
 
         ledger
-            .MapGet("/", ListAsync)
+            .MapGet("", ListAsync)
             .WithName("listLedgerEntries")
             .Produces(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);

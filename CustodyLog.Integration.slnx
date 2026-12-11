@@ -9,6 +9,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CustodyLog.Adapters.Sql.Tests/CustodyLog.Adapters.Sql.Tests.csproj" />
+    <Project Path="tests/CustodyLog.Api.Tests/CustodyLog.Api.Tests.csproj" />
     <Project Path="tests/CustodyLog.Testing/CustodyLog.Testing.csproj" />
   </Folder>
 </Solution>

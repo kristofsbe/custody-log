@@ -20,7 +20,10 @@ public sealed record LedgerPageView(IReadOnlyList<LedgerRow> Entries, bool HasMo
 public sealed class CustodyQueries(CustodyDbContext db)
 {
     /// <summary>The item, or null when it does not exist.</summary>
-    public Task<ItemView?> GetItemAsync(Guid itemId, CancellationToken cancellationToken = default) =>
+    public Task<ItemView?> GetItemAsync(
+        Guid itemId,
+        CancellationToken cancellationToken = default
+    ) =>
         InSnapshotAsync(
             async ct =>
             {
@@ -30,7 +33,10 @@ public sealed class CustodyQueries(CustodyDbContext db)
                     return null;
                 }
 
-                var holderEntry = await db.Ledger.SingleAsync(e => e.Seq == item.HolderSinceSeq, ct);
+                var holderEntry = await db.Ledger.SingleAsync(
+                    e => e.Seq == item.HolderSinceSeq,
+                    ct
+                );
                 var active = await db
                     .Handovers.Where(h => h.ItemId == itemId && h.Status == HandoverStatus.Pending)
                     .SingleOrDefaultAsync(ct);

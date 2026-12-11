@@ -97,8 +97,7 @@ internal static class Problems
     public static void AddTraceId(ProblemDetailsContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var traceId =
-            Activity.Current?.TraceId.ToString() ?? context.HttpContext.TraceIdentifier;
+        var traceId = Activity.Current?.TraceId.ToString() ?? context.HttpContext.TraceIdentifier;
         context.ProblemDetails.Extensions["traceId"] = traceId;
     }
 

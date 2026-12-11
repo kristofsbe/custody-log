@@ -15,6 +15,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="CustodyLog.Api.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\core\CustodyLog.Core\CustodyLog.Core.csproj" />
     <ProjectReference Include="..\..\adapters\CustodyLog.Adapters.Sql\CustodyLog.Adapters.Sql.csproj" />
   </ItemGroup>

@@ -108,7 +108,13 @@ internal static partial class RequestBodies
 
         if (CheckObject(to, "to.", ["kind", "id"]) is { } toError)
         {
-            return (null, toError with { Field = toError.Field.Length == 0 ? "to" : toError.Field });
+            return (
+                null,
+                toError with
+                {
+                    Field = toError.Field.Length == 0 ? "to" : toError.Field,
+                }
+            );
         }
 
         if (!TryString(to, "kind", out var kind, out var error, "to."))
@@ -137,7 +143,10 @@ internal static partial class RequestBodies
             expiresInSeconds = value;
         }
 
-        return (new RequestHandoverRequest(new HandoverTargetDto(kind, id), expiresInSeconds), null);
+        return (
+            new RequestHandoverRequest(new HandoverTargetDto(kind, id), expiresInSeconds),
+            null
+        );
     }
 
     private static async Task<JsonDocument?> ParseAsync(

@@ -115,7 +115,9 @@ public sealed class CustodyCommands(CustodyDbContext db)
                 // the pending request are consistent with each other.
                 var head = await LedgerAppender.LockHeadAsync(db, ct);
                 var now = await DbClock.NowAsync(db, ct);
-                var item = await db.Items.AsNoTracking().SingleOrDefaultAsync(i => i.Id == itemId, ct);
+                var item = await db
+                    .Items.AsNoTracking()
+                    .SingleOrDefaultAsync(i => i.Id == itemId, ct);
                 if (item is null)
                 {
                     // Validation comes before not-found: ask core about an item nobody holds and keep only a
@@ -128,10 +130,7 @@ public sealed class CustodyCommands(CustodyDbContext db)
                         now,
                         handoverId
                     );
-                    return (
-                        false,
-                        new RequestResult(unknown as RequestInvalid, null)
-                    );
+                    return (false, new RequestResult(unknown as RequestInvalid, null));
                 }
 
                 var active = await PendingHandoverIdAsync(itemId, ct);
@@ -186,7 +185,9 @@ public sealed class CustodyCommands(CustodyDbContext db)
         InTransactionAsync(
             async ct =>
             {
-                var row = await db.Handovers.AsTracking().SingleOrDefaultAsync(h => h.Id == handoverId, ct);
+                var row = await db
+                    .Handovers.AsTracking()
+                    .SingleOrDefaultAsync(h => h.Id == handoverId, ct);
                 if (row is null)
                 {
                     return (false, new ExpireResult(null, null));
@@ -219,7 +220,9 @@ public sealed class CustodyCommands(CustodyDbContext db)
             async ct =>
             {
                 // Read before the head lock: the rowversion guards the decision made on this read.
-                var row = await db.Handovers.AsTracking().SingleOrDefaultAsync(h => h.Id == handoverId, ct);
+                var row = await db
+                    .Handovers.AsTracking()
+                    .SingleOrDefaultAsync(h => h.Id == handoverId, ct);
                 if (row is null)
                 {
                     return (false, new ResolveResult(null, null));
@@ -286,10 +289,12 @@ public sealed class CustodyCommands(CustodyDbContext db)
 
     private static bool IsLostRace(DbUpdateException error) =>
         error is DbUpdateConcurrencyException
-        || error.InnerException is SqlException { Number: UniqueIndexError or UniqueConstraintError };
+        || error.InnerException
+            is SqlException { Number: UniqueIndexError or UniqueConstraintError };
 
     private Task<Guid?> PendingHandoverIdAsync(Guid itemId, CancellationToken ct) =>
-        db.Handovers.Where(h => h.ItemId == itemId && h.Status == RowStatus.Pending)
+        db
+            .Handovers.Where(h => h.ItemId == itemId && h.Status == RowStatus.Pending)
             .Select(h => (Guid?)h.Id)
             .SingleOrDefaultAsync(ct);
 
@@ -326,7 +331,8 @@ public sealed class CustodyCommands(CustodyDbContext db)
             Id = state.Id,
             ItemId = state.ItemId,
             FromPerson = state.From,
-            ToKind = state.To.Kind == CoreTargetKind.Unit ? RowTargetKind.Unit : RowTargetKind.Person,
+            ToKind =
+                state.To.Kind == CoreTargetKind.Unit ? RowTargetKind.Unit : RowTargetKind.Person,
             ToId = state.To.Id,
             Status = RowStatus.Pending,
             RequestedAt = state.RequestedAt.ToUtcDateTime(),

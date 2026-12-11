@@ -7,12 +7,15 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString =
-    builder.Configuration.GetConnectionString(ApiSettings.ConnectionStringName) ?? "";
-builder.Services.AddDbContext<CustodyDbContext>(options =>
-    options
-        .UseSqlServer(connectionString)
-        .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
+builder.Services.AddDbContext<CustodyDbContext>(
+    (services, options) =>
+        options
+            .UseSqlServer(
+                services
+                    .GetRequiredService<IConfiguration>()
+                    .GetConnectionString(ApiSettings.ConnectionStringName)
+            )
+            .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
 );
 builder.Services.AddScoped<CustodyCommands>();
 builder.Services.AddScoped<CustodyQueries>();
