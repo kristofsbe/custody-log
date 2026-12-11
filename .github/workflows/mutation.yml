@@ -1,17 +1,16 @@
-name: nightly
+name: mutation
 
-# Mutation testing on core: Stryker, then the gate (every critical mutant in gates/critical-mutants.json
-# killed, score at or above its floor).
+# Manual mutation run on core: Stryker, then the gate (every critical mutant in
+# gates/critical-mutants.json killed, score at or above its floor). No schedule:
+# release.yml runs the same gate before every release.
 on:
-  schedule:
-    - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: nightly
+  group: mutation
   cancel-in-progress: false
 
 jobs:
