@@ -4,10 +4,12 @@
 
 This document defines the bytes that are hashed for every ledger entry, the chain built from those hashes, the canonical JSON form of stored payloads, the checkpoint format, and the verifier outcomes. The key words MUST, MUST NOT and MAY are used as in RFC 2119.
 
+What the verifier claims: it locates the first damaged row, gap or broken link; it detects truncation or a consistent rewrite when it conflicts with a signed checkpoint; entries after the last checkpoint are shown as unanchored. It does not claim to locate every edit or deletion: it stops at the first damage, and a truncation or consistent rewrite is detected, not located.
+
 - Reference implementation (independent oracle, Python 3 standard library): `contracts/reference/ledger_ref.py`
 - Test vectors: `contracts/ledger-vectors.json`, regenerated and compared with `python3 -I contracts/reference/ledger_ref.py --check`
 
-Any implementation MUST reproduce every vector byte for byte: `encodingHex`, `entryHash`, `canonicalPayloadJson`, `signedBytesHex`, and the error code of every `invalidDecode` and `invalidEncode` case.
+Any implementation MUST reproduce every vector byte for byte: `encodingHex`, `entryHash`, `canonicalPayloadJson`, `signedBytesHex`, the error code of every `invalidDecode` and `invalidEncode` case, and the `findings` and `exitCode` of every `verifier` case.
 
 ## 1. Primitives
 
@@ -20,11 +22,15 @@ Any implementation MUST reproduce every vector byte for byte: `encodingHex`, `en
 | `str` | `u32be byteLength` followed by `byteLength` bytes of UTF-8 |
 | `hash` | 32 raw bytes (a SHA-256 digest). Text form: 64 lowercase hex characters |
 
-`str` content MUST be well-formed UTF-8 (RFC 3629): no overlong forms, no encoded surrogates (U+D800..U+DFFF), nothing above U+10FFFF. No Unicode normalization is performed; NFC is not required. Strings are compared and sorted by their UTF-8 bytes.
+`str` content MUST be well-formed UTF-8 (RFC 3629): no overlong forms, no encoded surrogates (U+D800..U+DFFF), nothing above U+10FFFF. No Unicode normalization is performed; NFC is not required. Strings are compared and sorted by their UTF-8 bytes. The vectors `description-nfc` (U+00E9) and `description-nfd` (U+0065 U+0301) show the same visible text with different bytes and different entry hashes.
+
+### Identity comparisons
+
+Person ids (the JWT `sub`, `actor`, `toId` of a person), unit ids (`unit` claims, `toId` of a unit, the `unit` payload value) and roles are compared with ordinal, case-sensitive equality everywhere: in the API, in the codec and in SQL. `Clerk-Ben` and `clerk-ben` are different people. In SQL Server the columns that hold these values use the binary collation `Latin1_General_100_BIN2` (or every comparison on them uses an explicit `COLLATE Latin1_General_100_BIN2`); the default case-insensitive collation MUST NOT decide eligibility or identity.
 
 ### Timestamps
 
-A timestamp is an `i64be` count of microseconds since 1970-01-01T00:00:00Z (UTC, proleptic Gregorian, no leap seconds). The valid range is `-62135596800000000` (0001-01-01T00:00:00.000000Z) to `253402300799999999` (9999-12-31T23:59:59.999999Z). Values with sub-microsecond precision MUST be truncated toward negative infinity before they are stored or encoded, so the stored value and the encoded value are the same.
+A timestamp is an `i64be` count of microseconds since 1970-01-01T00:00:00Z (UTC, proleptic Gregorian, no leap seconds). The valid range is `-62135596800000000` (0001-01-01T00:00:00.000000Z) to `253402300799999999` (9999-12-31T23:59:59.999999Z); the vectors `min-timestamp` and `max-timestamp` use both ends. Values with sub-microsecond precision MUST be truncated toward negative infinity before they are stored or encoded, so the stored value and the encoded value are the same.
 
 The canonical text form of a timestamp is exactly `YYYY-MM-DDTHH:MM:SS.ffffffZ`: four-digit year, always six fractional digits, uppercase `T` and `Z`, no offset. This form is used for `expiresAt` in payloads, `signedAt` in checkpoints, and every date-time in the API.
 
@@ -87,7 +93,7 @@ A new kind or a new payload key requires a new `formatVersion` (and a new magic,
 
 ## 4. Chain
 
-- There is one global chain for all items.
+- There is one global chain for all items. The golden chain in the vectors interleaves two items from seq 6 on, with a checkpoint at seq 8 (`crossoverCheckpoint`) whose head covers both.
 - `seq` starts at 1 and increases by 1 with no gaps.
 - `prevHash(seq = 1) = GENESIS`; `prevHash(seq = n) = entryHash(seq = n - 1)`.
 - The head of an empty ledger is `seq = 0`, `entryHash = GENESIS`.
@@ -119,7 +125,7 @@ The database stores the payload as JSON text next to the other columns. The text
 
 - a single JSON object; every value is a JSON string;
 - members in ascending ordinal order of the UTF-8 bytes of their keys, keys unique;
-- no whitespace anywhere (no spaces, no newlines, no trailing newline);
+- no whitespace between JSON tokens (no spaces or newlines around `{`, `}`, `:`, `,`, and no trailing newline); whitespace inside a string is data and is written as itself (U+0009, U+000A and U+000D are escaped as below);
 - strings are written as `"` + escaped content + `"`, where only these characters are escaped:
   - `"` as `\"`
   - `\` as `\\`
@@ -134,11 +140,13 @@ A stored payload is canonical if and only if it parses as a JSON object with uni
 
 ## 7. Ledger row and API representation
 
-A ledger row has the columns `seq`, `format_version`, `kind`, `item_id`, `actor`, `occurred_at` (microsecond precision), `payload_json`, `prev_hash` and `entry_hash` (32 bytes each). The API `LedgerEntry` schema (`contracts/openapi.yaml`) has the same fields in camelCase: hashes as lowercase hex, `occurredAt` in canonical timestamp text, `payload` as a JSON object.
+A ledger row has the columns `seq`, `format_version`, `kind`, `item_id`, `actor`, `occurred_at` (microsecond precision), `payload_json`, `prev_hash` and `entry_hash` (32 bytes each). Text columns that hold identities (`actor`, and person or unit ids in other tables) use the binary collation of section 1. The API `LedgerEntry` schema (`contracts/openapi.yaml`) has the same fields in camelCase: hashes as lowercase hex, `occurredAt` in canonical timestamp text, `payload` as a JSON object.
 
 ## 8. Checkpoints
 
 A checkpoint commits to the head of the chain at some `seq` and is signed with a key that the database administrator does not control. It is written by a worker to blob storage as `checkpoints/{seq:D20}.json` (seq zero-padded to 20 digits, for example `checkpoints/00000000000000000003.json`). Checkpoints are only written for `seq >= 1`.
+
+A checkpoint is published only after the ledger transaction that appended entry `seq` has committed, and only for a committed head (read back from the database after commit, never taken from an open transaction). Otherwise a checkpoint can name a head that a rollback removed, or a head that a concurrent verifier cannot see yet, and a healthy ledger would be reported as truncated.
 
 Document (written with the members in this order and no whitespace; readers MUST NOT depend on member order):
 
@@ -171,9 +179,16 @@ A checkpoint is **valid** when the blob name matches its `seq`, all members are 
 
 The verifier reads the ledger rows (ordered by `seq`) from the database and the checkpoints from blob storage. It lists the checkpoints itself; it does not take checkpoint locations from the database.
 
+### Read boundaries
+
+1. List and read the checkpoints first, and keep that list for the whole run.
+2. Then read the ledger rows from one consistent snapshot: a single `SELECT`, or several statements in one transaction under `SNAPSHOT` isolation.
+
+Every listed checkpoint names a head that was committed before it was published (section 8), and the ledger is append-only, so a snapshot taken after the listing contains every listed head. In the other order, or with rows read across several unrelated statements, a checkpoint published during the run can name a seq beyond the rows that were read, and a healthy concurrent append looks like truncation.
+
 ### Chain walk
 
-Let `expectedSeq = 1` and `expectedPrev = GENESIS`. For each row in `seq` order, run these checks in order and stop the chain walk at the first failure:
+The verifier recomputes every entry hash from the columns and walks the chain. Let `expectedSeq = 1` and `expectedPrev = GENESIS`. For each row in `seq` order, run these checks in order and stop the chain walk at the first failure:
 
 1. `row.seq > expectedSeq`: `missing seq {expectedSeq}` (a gap; the first missing seq is reported). `row.seq < expectedSeq` (a duplicate seq, only possible when constraints were dropped): `link-broken at seq {row.seq}`.
 2. `payload_json` is not canonical (section 6): `non-canonical payload at seq N`.
@@ -181,22 +196,36 @@ Let `expectedSeq = 1` and `expectedPrev = GENESIS`. For each row in `seq` order,
 4. `row.prev_hash != expectedPrev`: `link-broken at seq N`.
 5. `SHA-256(encode(row)) != row.entry_hash`: `content-changed at seq N`.
 
-Then `expectedSeq = N + 1`, `expectedPrev = row.entry_hash`.
+Then `expectedSeq = N + 1`, `expectedPrev = SHA-256(encode(row))` (equal to `row.entry_hash` at this point).
+
+The seq named by the chain finding is the **first damage** `D` (for `missing seq`, the missing seq). The rows with `seq < D` are the **verified prefix**; for each of them the verifier keeps the recomputed hash, the **recomputed head** at that seq. Without a chain finding, the whole ledger is the verified prefix.
 
 `content-changed at seq N` locates an edit that left the stored hash in place. An edit that also recomputed the row's own `entry_hash` shows up as `link-broken at seq N+1` (the edit is at N or N+1). Deleting or truncating the tail, or rewriting the whole chain consistently, passes the chain walk; only checkpoints detect it.
 
 ### Checkpoint checks
 
-Checkpoint checks run on every verification, also when the chain walk found nothing. Let `H` be the highest `seq` in the database (0 if empty). For each checkpoint in ascending seq:
+Checkpoint checks run on every verification, also when the chain walk found something. Checkpoints are compared with the recomputed head of the verified prefix, never with a stored `entry_hash` alone. Let `H` be the highest `seq` in the database (0 if empty). For each checkpoint in ascending seq `M`:
 
 1. Not valid (section 8): `bad-signature checkpoint seq M`. Reported for every invalid checkpoint; an invalid checkpoint anchors nothing.
-2. Valid, but no row with `seq = M` exists, or that row's stored `entry_hash` differs from `headHash`: `checkpoint-mismatch at seq M` (history rewritten or truncated). Only the lowest mismatching M is reported.
+2. Valid, and there is a first damage `D` with `M >= D`: `unverifiable: checkpoint seq M (first damage at seq D)`. The chain is broken at or before M, so there is no verified head at M to compare with. Only the lowest such M is reported.
+3. Valid, no damage at or before M, and either no row with `seq = M` exists (truncation) or the recomputed head at M differs from `headHash` (history rewritten): `checkpoint-mismatch at seq M`. Only the lowest mismatching M is reported.
+4. Otherwise the checkpoint matches and anchors seq 1..M.
 
-Let `A` be the highest seq of a valid, matching checkpoint (0 if none). If `H > A`: `unanchored: seq {A+1}..{H}` (always written as a range, also for a single entry).
+Let `A` be the highest seq of a matching checkpoint (0 if none). If `H > A`: `unanchored: seq {A+1}..{H}` (always written as a range, also for a single entry).
+
+Example (vector `actor-edited-hashes-untouched`): the actor of seq 2 is edited and no stored hash is touched. The stored `entry_hash` of seq 3 still equals the checkpoint at 3, but the chain is broken at 2, so the result is `content-changed at seq 2`, `unverifiable: checkpoint seq 3 (first damage at seq 2)` and `unanchored: seq 1..10`, not `ok`.
 
 ### Output
 
-One finding per line, in this order: the chain finding (at most one), `bad-signature` lines, the `checkpoint-mismatch` line (at most one), the `unanchored` line. When there is no chain finding, no `bad-signature` and no `checkpoint-mismatch`, the first line is `ok`. The exact line texts are:
+One finding per line, in this order:
+
+1. the chain finding (at most one);
+2. `bad-signature` lines, ascending seq;
+3. the `checkpoint-mismatch` line (at most one);
+4. the `unverifiable` line (at most one);
+5. the `unanchored` line (at most one).
+
+When there is no chain finding, no `bad-signature`, no `checkpoint-mismatch` and no `unverifiable` line, the first line is `ok`. The exact line texts are:
 
 ```
 ok
@@ -204,9 +233,16 @@ content-changed at seq N
 link-broken at seq N
 missing seq N
 non-canonical payload at seq N
-checkpoint-mismatch at seq M
-unanchored: seq A..H
 bad-signature checkpoint seq M
+checkpoint-mismatch at seq M
+unverifiable: checkpoint seq M (first damage at seq D)
+unanchored: seq A..H
 ```
 
-Exit code: `0` when the first line is `ok` (an `unanchored` line is a warning, not a failure), `1` when tampering is reported, `2` when verification could not run (database or storage unreachable, no trusted keys configured).
+### Exit codes
+
+| Exit code | When |
+|---|---|
+| `0` | The first line is `ok`. An `unanchored` line is a warning, not a failure. |
+| `1` | Tampering reported: any chain finding, `bad-signature`, `checkpoint-mismatch` or `unverifiable` line. |
+| `2` | Verification could not run (database or storage unreachable, no trusted keys configured). |
