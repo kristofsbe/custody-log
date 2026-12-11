@@ -238,6 +238,9 @@ Not gated: `Directory.Packages.props` and lockfiles (version bumps need no gate 
 - **Critical mutant gate:** `gates/critical-mutants.json` is the machine-readable form of the table in `gates/critical-mutants.md`: the score floor and, per critical mutant, file, method (for people), Stryker mutator name and the original and replacement code. The checker matches mutants in the Stryker JSON report on file, mutator, original text (cut from the report's source at the mutant's location) and replacement, never on line numbers. It fails when a critical mutant is not found in the report (code moved or renamed: update the list), when a matched mutant has any status other than Killed or Timeout, or when the score (killed + timeout over killed + timeout + survived + no coverage) is below the floor. `scripts/test-critical-mutants.sh` (in `verify`) runs it on a small fake report with a surviving critical mutant (exit 1), a missing one (exit 1), a low score (exit 1) and a clean one (exit 0).
 - **proof.sh:** asciinema 3.2.1 `convert` refuses `-` as output ("file exists") without `--overwrite`; the replay of headless recordings into the CI log now works.
 
+### Parked: trademark names in early history
+- The step-0 canary types had product names (`UsesAzure`, `UsesAspNetCore`). PR #9 renamed them in the tree; the old names stay in the squashed history of step 0, which is not rewritten.
+
 ## Spikes
 
 ### Spike 4: Service Bus emulator scheduled messages: PASS
@@ -250,3 +253,11 @@ Not gated: `Directory.Packages.props` and lockfiles (version bumps need no gate 
 - Aspire 17.0.1: `RunAsEmulator(e => e.WithSqlServer(sql))` backs the emulator with the app's SQL Server (3 containers: SQL Server, emulator, Azurite). `Aspire.Hosting.Testing` started the AppHost headless, healthy after 46 s, a 5 s scheduled message arrived 140 ms late, and dispose removed all containers.
 
 ## Rejected agent changes
+
+Each entry: what an agent produced, which check caught it, where it was fixed.
+
+- **Verifier crash on a crafted checkpoint (core, PR #10).** The core agent's checkpoint parser threw on a lone UTF-16 surrogate (`"keyId":"\ud800"`), so anyone who could write to blob storage could make `custody verify` crash instead of reporting `bad-signature`. Caught by the verifier agent's adversarial test `CheckpointDocumentWithLoneSurrogatesIsInvalidNotAnError`; fixed before merge.
+- **Non-deterministic test (core, PR #10).** A test built its "standard base64" case from a fresh ECDSA signature; about 6 % of signatures contain no `-` or `_`, so the case equalled the valid text and the test failed. Caught by `mise run verify` in the verifier run; replaced with fixed inputs.
+- **Checkpoints compared with stored hashes (spec v1 and its reference, step 0).** An edited actor with the stored hashes left alone still matched a later checkpoint, so damaged history looked anchored. Caught by an external review; fixed in PR #8 (recomputed heads, `unverifiable` outcome, verifier vector `actor-edited-hashes-untouched`).
+- **Lint scan blind to ignored files (foundation, PR #9).** `ast-grep scan` skipped files hidden by `.gitignore`/`.ignore`, so one ignore entry could hide code from every rule. Caught by the new scan canary while hardening the gates; `verify` now passes the tracked file list explicitly.
+- **Wrong Aspire 17 project format (foundation, PR #2).** The foundation agent wrote that the AppHost uses `Aspire.AppHost.Sdk` 17; the 17.0.1 templates use `Microsoft.NET.Sdk` with `Aspire.Hosting.AppHost`. Caught by spike 4 before any AppHost code existed; AGENTS.md corrected.
