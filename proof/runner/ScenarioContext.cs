@@ -21,14 +21,25 @@ internal sealed class ScenarioContext
 
     private readonly List<AssertionOutcome> _assertions = [];
     private readonly Stack<Func<ValueTask>> _cleanups = new();
+    private readonly SortedDictionary<string, string> _images = new(StringComparer.Ordinal);
 
-    public ScenarioContext(int seed)
+    public ScenarioContext(int seed, string outputDirectory)
     {
         Seed = seed;
         Random = new Random(seed);
+        OutputDirectory = outputDirectory;
     }
 
     public int Seed { get; }
+
+    /// <summary>proof/out/&lt;sha&gt;/&lt;scenario&gt;/&lt;seed&gt;/: extra artifacts (for example trace.json) go here.</summary>
+    public string OutputDirectory { get; }
+
+    /// <summary>Container images the run started, name to pinned reference (tag and digest); written to summary.json.</summary>
+    public IReadOnlyDictionary<string, string> ImageDigests => _images;
+
+    /// <summary>Records a container image the scenario started.</summary>
+    public void RecordImage(string name, string reference) => _images[name] = reference;
 
     /// <summary>The only source of randomness a scenario may use.</summary>
     public Random Random { get; }

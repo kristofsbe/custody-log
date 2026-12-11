@@ -61,6 +61,8 @@ var file = Path.Combine(dir, "summary.json");
 var startedAt = time.GetUtcNow();
 var start = time.GetTimestamp();
 
+var context = new ScenarioContext(opts.Seed, dir);
+
 Summary Snapshot(IReadOnlyList<AssertionOutcome> assertions, bool completed, bool passed) =>
     new(
         RunId: opts.RunId,
@@ -70,7 +72,7 @@ Summary Snapshot(IReadOnlyList<AssertionOutcome> assertions, bool completed, boo
         Seed: opts.Seed,
         StartedAt: startedAt,
         DurationMs: (long)time.GetElapsedTime(start).TotalMilliseconds,
-        ImageDigests: new Dictionary<string, string>(),
+        ImageDigests: new Dictionary<string, string>(context.ImageDigests, StringComparer.Ordinal),
         Assertions: assertions,
         Recording: opts.Recording,
         Notes: opts.Notes,
@@ -81,7 +83,6 @@ Summary Snapshot(IReadOnlyList<AssertionOutcome> assertions, bool completed, boo
 // Written first: a run that stops early (exit, crash, kill) leaves completed=false, never a pass.
 await Snapshot([], completed: false, passed: false).WriteAtomicAsync(file);
 
-var context = new ScenarioContext(opts.Seed);
 try
 {
     await selected.Scenario.RunAsync(context, CancellationToken.None);

@@ -125,7 +125,8 @@ for scenario in "${scenarios[@]}"; do
       --title "custody-log proof: $scenario seed $seed" --command "$command" "$dir/cast.cast"
     rc=$?
     # Without a terminal asciinema records headless; replay the output so it shows in logs.
-    if [ ! -t 1 ] && [ -f "$dir/cast.cast" ]; then asciinema convert -f txt "$dir/cast.cast" -; fi
+    # asciinema 3.2.1 refuses "-" as the output ("file exists") without --overwrite.
+    if [ ! -t 1 ] && [ -f "$dir/cast.cast" ]; then asciinema convert --overwrite -f txt "$dir/cast.cast" -; fi
   else
     "${runner[@]}" "${args[@]}" --note "asciinema not used; recording skipped"
     rc=$?

@@ -1,3 +1,8 @@
 # Every proof scenario, one name per line. Must equal the runner catalog (checked in verify).
 # Removing a name fails PR proof selection unless the PR has the gate-change label.
 smoke
+double-accept
+tamper-edit
+tamper-rewrite
+expiry
+trace

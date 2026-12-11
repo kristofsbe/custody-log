@@ -15,6 +15,8 @@ internal static class ScenarioCatalog
         "proof/runner/",
         "proof/scenarios/ScenarioCatalog.cs",
         "proof/scenarios/inventory.txt",
+        "proof/scenarios/Support/",
+        "tests/CustodyLog.Testing/",
     ];
 
     /// <summary>
@@ -34,6 +36,62 @@ internal static class ScenarioCatalog
 
     public static IReadOnlyList<CatalogEntry> All { get; } =
     [
+        new(
+            new Scenarios.DoubleAccept(),
+            Covers: ["proof/scenarios/DoubleAccept.cs"],
+            Assertions:
+            [
+                Scenarios.DoubleAccept.TwoAccepts,
+                Scenarios.DoubleAccept.EightAccepts,
+                Scenarios.DoubleAccept.OneLedgerEntry,
+                Scenarios.DoubleAccept.WinnerHolds,
+                Scenarios.DoubleAccept.VerifyOk,
+            ]
+        ),
+        new(
+            new Scenarios.TamperEdit(),
+            Covers: ["proof/scenarios/TamperEdit.cs"],
+            Assertions:
+            [
+                Scenarios.TamperEdit.Untouched,
+                Scenarios.TamperEdit.CheckpointsMatch,
+                Scenarios.TamperEdit.TriggerBlocks,
+                Scenarios.TamperEdit.EditLocated,
+            ]
+        ),
+        new(
+            new Scenarios.TamperRewrite(),
+            Covers: ["proof/scenarios/TamperRewrite.cs"],
+            Assertions:
+            [
+                Scenarios.TamperRewrite.Untouched,
+                Scenarios.TamperRewrite.Consistent,
+                Scenarios.TamperRewrite.Mismatch,
+            ]
+        ),
+        new(
+            new Scenarios.Expiry(),
+            Covers: ["proof/scenarios/Expiry.cs"],
+            Assertions:
+            [
+                Scenarios.Expiry.Expires,
+                Scenarios.Expiry.StaysWithSender,
+                Scenarios.Expiry.AcceptedUntouched,
+                Scenarios.Expiry.VerifyOk,
+            ]
+        ),
+        new(
+            new Scenarios.Trace(),
+            Covers: ["proof/scenarios/Trace.cs"],
+            Assertions:
+            [
+                Scenarios.Trace.Accepted,
+                Scenarios.Trace.ServerSpan,
+                Scenarios.Trace.AcceptSpan,
+                Scenarios.Trace.SqlSpans,
+                Scenarios.Trace.Written,
+            ]
+        ),
         new(
             new Scenarios.Smoke(),
             Covers: ["proof/scenarios/Smoke.cs"],

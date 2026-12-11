@@ -9,7 +9,11 @@ namespace CustodyLog.Testing;
 /// </summary>
 public sealed class BlobStoreFixture : IAsyncLifetime
 {
-    private readonly AzuriteContainer _container = new AzuriteBuilder(ContainerImages.BlobStore)
+    private readonly AzuriteContainer _container = (
+        ContainerLog.Logger is { } logger
+            ? new AzuriteBuilder(ContainerImages.BlobStore).WithLogger(logger)
+            : new AzuriteBuilder(ContainerImages.BlobStore)
+    )
         .WithInMemoryPersistence()
         .Build();
 

@@ -1,0 +1,26 @@
+{
+  "floor": 90,
+  "mutants": [
+    {"id": 1, "row": 1, "file": "Verification/ChainVerifier.cs", "method": "ChainWalk.Check", "mutator": "Equality mutation", "original": "row.Seq > expectedSeq", "replacement": "row.Seq >= expectedSeq"},
+    {"id": 2, "row": 1, "file": "Verification/ChainVerifier.cs", "method": "ChainWalk.Check", "mutator": "Negate expression", "original": "row.Seq > expectedSeq", "replacement": "!(row.Seq > expectedSeq)"},
+    {"id": 3, "row": 2, "file": "Verification/ChainVerifier.cs", "method": "ChainWalk.Check", "mutator": "Equality mutation", "original": "row.Seq < expectedSeq", "replacement": "row.Seq <= expectedSeq"},
+    {"id": 4, "row": 2, "file": "Verification/ChainVerifier.cs", "method": "ChainWalk.Check", "mutator": "Negate expression", "original": "row.Seq < expectedSeq", "replacement": "!(row.Seq < expectedSeq)"},
+    {"id": 5, "row": 3, "file": "Verification/ChainVerifier.cs", "method": "ChainWalk.Check", "mutator": "Equality mutation", "original": "prevHash != expectedPrev", "replacement": "prevHash == expectedPrev"},
+    {"id": 6, "row": 4, "file": "Verification/ChainVerifier.cs", "method": "ChainWalk.Check", "mutator": "Equality mutation", "original": "stored != recomputed", "replacement": "stored == recomputed"},
+    {"id": 7, "row": 5, "file": "Verification/ChainVerifier.cs", "method": "CapturedCheckpoints.IsAtOrAfter", "mutator": "Equality mutation", "original": "checkpointSeq >= (ulong)damageSeq", "replacement": "checkpointSeq > (ulong)damageSeq"},
+    {"id": 8, "row": 6, "file": "Verification/ChainVerifier.cs", "method": "CapturedCheckpoints.Verify", "mutator": "Equality mutation", "original": "walk.RecomputedHead(valid.Seq) == valid.Fields.HeadHash", "replacement": "walk.RecomputedHead(valid.Seq) != valid.Fields.HeadHash"},
+    {"id": 9, "row": 7, "file": "Verification/ChainVerifier.cs", "method": "CapturedCheckpoints.Verify", "mutator": "CoalesceAssignmentExpression to SimpleAssignmentExpression mutation", "original": "lowestMismatch ??= new CheckpointMismatch(valid.Seq)", "replacement": "lowestMismatch = new CheckpointMismatch(valid.Seq)"},
+    {"id": 10, "row": 7, "file": "Verification/ChainVerifier.cs", "method": "CapturedCheckpoints.Verify", "mutator": "CoalesceAssignmentExpression to SimpleAssignmentExpression mutation", "original": "lowestUnverifiable ??= new CheckpointUnverifiable(valid.Seq, damage.Seq)", "replacement": "lowestUnverifiable = new CheckpointUnverifiable(valid.Seq, damage.Seq)"},
+    {"id": 11, "row": 8, "file": "Ledger/EntryCodec.cs", "method": "Reader.TryText", "mutator": "Equality mutation", "original": "length > maxBytes", "replacement": "length >= maxBytes"},
+    {"id": 12, "row": 8, "file": "Ledger/EntryCodec.cs", "method": "TryWriteString", "mutator": "Equality mutation", "original": "bytes.Length > maxBytes", "replacement": "bytes.Length >= maxBytes"},
+    {"id": 13, "row": 9, "file": "Ledger/EntryCodec.cs", "method": "Decode", "mutator": "Equality mutation", "original": "count > MaxPairs", "replacement": "count >= MaxPairs"},
+    {"id": 14, "row": 10, "file": "Ledger/EntryCodec.cs", "method": "Decode", "mutator": "Equality mutation", "original": "order == 0", "replacement": "order != 0"},
+    {"id": 15, "row": 11, "file": "Utf8Ordinal.cs", "method": "Compare", "mutator": "Equality mutation", "original": "a != b", "replacement": "a == b"},
+    {"id": 16, "row": 12, "file": "Ledger/CanonicalPayloadJson.cs", "method": "TryWriteString", "mutator": "Equality mutation", "original": "c <= '\\u001f'", "replacement": "c < '\\u001f'"},
+    {"id": 17, "row": 12, "file": "Ledger/CanonicalPayloadJson.cs", "method": "TryWriteString", "mutator": "String mutation", "original": "\"x4\"", "replacement": "\"\""},
+    {"id": 18, "row": 13, "file": "Handovers/HandoverRules.cs", "method": "Resolve", "mutator": "Equality mutation", "original": "dbNow >= handover.ExpiresAt", "replacement": "dbNow > handover.ExpiresAt"},
+    {"id": 19, "row": 14, "file": "Handovers/HandoverRules.cs", "method": "Expire", "mutator": "Equality mutation", "original": "dbNow < handover.ExpiresAt", "replacement": "dbNow <= handover.ExpiresAt"},
+    {"id": 20, "row": 15, "file": "Handovers/HandoverRules.cs", "method": "IsEligible", "mutator": "Negate expression", "original": "SameId(caller.PersonId, handover.From)", "replacement": "!(SameId(caller.PersonId, handover.From))"},
+    {"id": 21, "row": 16, "file": "Handovers/HandoverRules.cs", "method": "Resolve (and the same check in Expire)", "mutator": "Equality mutation", "original": "handover.Status != HandoverStatus.Pending", "replacement": "handover.Status == HandoverStatus.Pending"}
+  ]
+}

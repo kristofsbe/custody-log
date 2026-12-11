@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="CustodyLog.Worker.Tests" />
+    <!-- The proof runner hosts the worker in process with the same wiring as Program. -->
+    <InternalsVisibleTo Include="CustodyLog.Proof" />
   </ItemGroup>
 
   <ItemGroup>
