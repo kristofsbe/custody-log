@@ -4,12 +4,12 @@ A tamper-evident chain-of-custody ledger for police evidence items. Built with .
 
 ![custody verify catching an edit made by a database administrator](docs/media/demo.gif)
 
-**v0.1.0 numbers** (from CI-built artifacts in `proof-pack-v0.1.0.zip`):
+**v0.1.1 numbers** (from CI-built artifacts in `proof-pack-v0.1.1.zip`):
 
 - 16 officers accept the same handover at the same moment: 1 gets `200 OK`, 15 get `409 already-resolved` (5 seeded rounds on real SQL Server).
 - 12 tamper cases in the verifier reference vectors and 10 end-to-end tamper cases against real SQL Server and Azurite (edited payload, non-canonical JSON, case-only actor change, forged hashes, deleted row, truncated tail, consistent rewrite, edited checkpoint, untrusted key), each reported with the exact output lines from the spec.
-- 286 unit and property tests, 110 real-container integration tests, and 6 proof scenarios (25 of 25 assertions passed).
-- 93.79% mutation score on `core/`; all 21 critical mutants in `gates/critical-mutants.json` are killed.
+- 325 unit and property tests, 120 real-container integration tests, and 6 proof scenarios (28 of 28 assertions passed).
+- 93.71% mutation score on `core/`; all 21 critical mutants in `gates/critical-mutants.json` are killed.
 
 ## Claims and proof
 
@@ -75,11 +75,9 @@ dotnet user-jwts create --project app/CustodyLog.Api --audience custody-log --na
 
 ## Walkthrough
 
-<!-- draft: needs Gemini pass -->
+Start the local stack with `mise run aspire:run` and open the Aspire dashboard URL printed in the terminal. Wait until `provisioner` shows **Finished** and `api` and `worker` show **Running**.
 
-One pass through the local stack: register an item, hand it over, and verify the ledger. Start the stack with `mise run aspire:run` and open the dashboard link it prints. Wait until `api` and `worker` are Running and `provisioner` is Finished.
-
-Set `API` to the `api` URL shown in the dashboard, then issue three local tokens:
+Set `API` to the `api` endpoint shown in the dashboard, then issue three local tokens (the OpenAPI document is available without a token at `$API/openapi/v1.json`):
 
 ```bash
 API=http://localhost:<api-port>
@@ -88,7 +86,7 @@ BEN=$(dotnet user-jwts create --project app/CustodyLog.Api --audience custody-lo
 AUD=$(dotnet user-jwts create --project app/CustodyLog.Api --audience custody-log --name auditor-ann --claim role=auditor --output token)
 ```
 
-The OpenAPI document is at `$API/openapi/v1.json` (no token needed). Register an item as `officer-ana`, request a handover to `officer-ben`, and accept it as `officer-ben`:
+Register an item as `officer-ana`, request a handover to `officer-ben`, accept it as `officer-ben`, and check the ledger head as `auditor-ann`:
 
 ```bash
 ITEM=$(curl -s -X POST "$API/items" -H "Authorization: Bearer $ANA" -H 'Content-Type: application/json' \
@@ -99,7 +97,7 @@ curl -s -X POST "$API/handovers/$HO/accept" -H "Authorization: Bearer $BEN"   # 
 curl -s "$API/ledger/head" -H "Authorization: Bearer $AUD"                    # {"seq":3,"entryHash":"..."}
 ```
 
-Verify the chain against the signed checkpoints. In the dashboard, open the `worker` resource and copy two environment variables: `ConnectionStrings__Verifier` (the read-only `custody_verifier` login) and `CHECKPOINTS_CONNECTIONSTRING` (Azurite). The provisioner writes the local signing key pair to `app/CustodyLog.AppHost/.keys/`.
+To verify the chain against signed checkpoints, open the `worker` resource in the dashboard and copy two environment variables: `ConnectionStrings__Verifier` (the read-only `custody_verifier` login) and `CHECKPOINTS_CONNECTIONSTRING` (Azurite). The provisioner writes the local signing key pair to `app/CustodyLog.AppHost/.keys/`.
 
 ```bash
 export CUSTODY_SQL='<ConnectionStrings__Verifier value>'
@@ -108,17 +106,17 @@ dotnet run --project app/CustodyLog.Cli -- verify --container checkpoints \
   --public-key app/CustodyLog.AppHost/.keys/local-dev-1.pub.pem
 ```
 
-Right after the accept this prints `ok` and `unanchored: seq 2..3` (exit 0). The worker signs a checkpoint every 30 seconds; after that the same command prints only `ok`. Stop the stack with Ctrl+C; Aspire removes its containers.
+Before the next checkpoint is signed, this exits `0` and prints `ok` followed by an `unanchored:` range for any new entries (for example, `unanchored: seq 1..3`). The worker signs a checkpoint every 30 seconds; once seq 3 is anchored, the same command prints only `ok`. Press `Ctrl+C` in the Aspire terminal to stop the stack and remove its containers.
 
 ## Verify it yourself
 
-Without Docker, download [`proof-pack-v0.1.0.zip`](https://github.com/kristofsbe/custody-log/releases/download/v0.1.0/proof-pack-v0.1.0.zip) from the [v0.1.0 release](https://github.com/kristofsbe/custody-log/releases/tag/v0.1.0) and inspect `index.json`, the scenario summaries, terminal recordings, `trace.json`, TRX test reports, and mutation report.
+Without Docker, download [`proof-pack-v0.1.1.zip`](https://github.com/kristofsbe/custody-log/releases/download/v0.1.1/proof-pack-v0.1.1.zip) from the [v0.1.1 release](https://github.com/kristofsbe/custody-log/releases/tag/v0.1.1) and inspect `index.json`, the scenario summaries, terminal recordings, `trace.json`, TRX test reports, and mutation report.
 
 Locally with Docker:
 
 ```bash
-mise run verify                 # static gates, contract checks, secret scan, build, 286 unit/property/architecture tests
-mise run test:integration       # 110 integration tests against real SQL Server, Service Bus emulator, and Azurite
+mise run verify                 # static gates, contract checks, secret scan, build, 325 unit/property/architecture tests
+mise run test:integration       # 120 integration tests against real SQL Server, Service Bus emulator, and Azurite
 mise run proof all --seed 1     # all 6 fail-closed proof scenarios; writes proof/out/<sha>/<scenario>/1/
 mise run proof:pack --run-tests # builds proof/out/proof-pack-<tag-or-sha>.zip with summaries, TRX, and mutation reports
 ```
@@ -150,7 +148,7 @@ custody verify (CLI)
 
 ## Mutation testing and static checks
 
-Stryker.NET 5.2.0 on `core/CustodyLog.Core` scored **93.79%** in `v0.1.0` (843 killed, 3 timeouts, 56 survived, 0 no coverage). The release workflow (and the manual `mutation` workflow) runs `scripts/check-critical-mutants.sh` and fail if any of the 21 critical mutants in [gates/critical-mutants.json](gates/critical-mutants.json) survives or if the score drops below 90%. Accepted survivors are documented in [gates/critical-mutants.md](gates/critical-mutants.md).
+Stryker.NET 5.2.0 on `core/CustodyLog.Core` scored **93.71%** in `v0.1.1` (846 killed, 3 timeouts, 57 survived, 0 no coverage). The release workflow (and the manual `mutation` workflow) runs `scripts/check-critical-mutants.sh` and fail if any of the 21 critical mutants in [gates/critical-mutants.json](gates/critical-mutants.json) survives or if the score drops below 90%. Accepted survivors are documented in [gates/critical-mutants.md](gates/critical-mutants.md).
 
 Static ast-grep rules (each verified against failing canary fixtures in `mise run verify`):
 
@@ -185,15 +183,13 @@ Static ast-grep rules (each verified against failing canary fixtures in `mise ru
 
 ## How this was built
 
-<!-- draft: needs Gemini pass -->
+AI coding agents wrote the codebase under one lead agent. Each implementer agent owned a bounded slice (`core/`, the SQL adapter, the API, the CLI and signing adapters, the worker, or the proof runner) and worked from a written brief. Before any pull request was merged, a separate verifier agent wrote adversarial tests to try to break the change and ran `mise run verify` alongside the container integration tests. External review rounds also checked the encoding spec and code, and every merge had to pass the gates listed in this README.
 
-The code was written by AI coding agents under one lead agent. Each implementer agent owned one bounded directory (`core/`, the SQL adapter, the API, the CLI and signing, the worker, the proof runner) and worked from a written brief. A separate verifier agent checked every pull request before merge: it tried to break the change with adversarial tests and ran `mise run verify` and the container tests. External review rounds also checked the spec and the code. Every merge needed the gates in this README to pass.
-
-Example of a rejected agent change: the core agent's checkpoint parser threw an exception on a lone UTF-16 surrogate in the key id (`"keyId":"\ud800"`). Anyone who could write to blob storage could then make `custody verify` crash instead of reporting `bad-signature`. The verifier agent's adversarial test `CheckpointDocumentWithLoneSurrogatesIsInvalidNotAnError` caught it, and it was fixed before merge (PR #10). More cases are listed in [docs/decisions.md](docs/decisions.md#rejected-agent-changes).
+One catch from that process: in PR #10, the core agent's checkpoint parser threw an exception on a lone UTF-16 surrogate in `keyId` (`"keyId":"\ud800"`), which would have let anyone with blob write access crash `custody verify` instead of producing `bad-signature`. The verifier agent's test `CheckpointDocumentWithLoneSurrogatesIsInvalidNotAnError` caught the flaw before merge. More rejected changes are recorded in [docs/decisions.md](docs/decisions.md#rejected-agent-changes).
 
 ## Decisions and further reading
 
-- [docs/proof.md](docs/proof.md) — full test, scenario, and mutation summary for `v0.1.0`.
+- [docs/proof.md](docs/proof.md) — full test, scenario, and mutation summary for `v0.1.1`.
 - [docs/decisions.md](docs/decisions.md) — architecture decision records (why a hand-built chain instead of SQL Server ledger tables, threat model, binary encoding, read boundaries, scheduled messages vs polling, fail-closed proof runner).
 - [docs/ledger-encoding.md](docs/ledger-encoding.md) — normative v1 entry encoding, canonical JSON, checkpoint format, and verifier output rules.
 - [contracts/openapi.yaml](contracts/openapi.yaml) — OpenAPI 3.1 API specification (checked against the running API in `ContractConformanceTests`).
