@@ -23,9 +23,7 @@ internal sealed record BuiltHistory(
     /// <summary>Every checkpoint blob names the stored entry hash at its seq (checked before tampering).</summary>
     public bool CheckpointsMatchLedger =>
         Checkpoints.Count == 2
-        && Checkpoints.All(c =>
-            Ledger.Any(r => r.Seq == c.Seq && r.EntryHashHex == c.HeadHash)
-        );
+        && Checkpoints.All(c => Ledger.Any(r => r.Seq == c.Seq && r.EntryHashHex == c.HeadHash));
 
     public string CheckpointDetail =>
         string.Join(

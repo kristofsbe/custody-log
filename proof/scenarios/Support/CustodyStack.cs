@@ -140,21 +140,16 @@ internal sealed class CustodyStack
             throw new InvalidOperationException($"custody keygen exited {keygen.ExitCode}");
         }
 
-        Terminal.Note("the private key signs checkpoints; custody verify trusts only the public key");
+        Terminal.Note(
+            "the private key signs checkpoints; custody verify trusts only the public key"
+        );
 
         var api = new ApiHost(database.AppConnectionString, options.CaptureSpans);
         context.RegisterCleanup(api.DisposeAsync);
         api.Start();
         Terminal.Good("API listening on a random loopback port (app login: append only)");
 
-        var stack = new CustodyStack(
-            server,
-            broker,
-            blobs,
-            database,
-            keyDirectory,
-            api
-        );
+        var stack = new CustodyStack(server, broker, blobs, database, keyDirectory, api);
         context.RegisterCleanup(stack.StopWorkerAsync);
         if (options.StartWorker)
         {
@@ -165,7 +160,10 @@ internal sealed class CustodyStack
     }
 
     /// <summary>Starts the worker host: expiry dispatcher and consumer, and the checkpoint scheduler.</summary>
-    public async Task StartWorkerAsync(int checkpointIntervalSeconds, CancellationToken cancellationToken)
+    public async Task StartWorkerAsync(
+        int checkpointIntervalSeconds,
+        CancellationToken cancellationToken
+    )
     {
         if (_worker is not null)
         {

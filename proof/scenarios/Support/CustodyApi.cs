@@ -30,11 +30,7 @@ internal sealed class CustodyApi(ApiHost host, string person, params string[] un
 
     public string Person { get; } = person;
 
-    public Task<ApiResponse> RegisterAsync(
-        string caseRef,
-        string description,
-        bool print = true
-    ) =>
+    public Task<ApiResponse> RegisterAsync(string caseRef, string description, bool print = true) =>
         SendAsync(
             HttpMethod.Post,
             "/items",
@@ -139,11 +135,16 @@ internal sealed class CustodyApi(ApiHost host, string person, params string[] un
         {
             if (body.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null)
             {
-                parts.Add($"{name}={(value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText())}");
+                parts.Add(
+                    $"{name}={(value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText())}"
+                );
             }
         }
 
-        if (body.TryGetProperty("holder", out var holder) && holder.ValueKind == JsonValueKind.Object)
+        if (
+            body.TryGetProperty("holder", out var holder)
+            && holder.ValueKind == JsonValueKind.Object
+        )
         {
             parts.Add($"holder={holder.GetProperty("personId").GetString()}");
         }

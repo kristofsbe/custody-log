@@ -54,8 +54,7 @@ internal sealed class CustodyCli(IReadOnlyDictionary<string, string> environment
         }
 
         start.Environment["DOTNET_NOLOGO"] = "1";
-        using var process =
-            Process.Start(start)
+        using var process = Process.Start(start)
             ?? throw new InvalidOperationException("could not start custody");
         var lines = new List<string>();
         var stderr = process.StandardError.ReadToEndAsync(cancellationToken);

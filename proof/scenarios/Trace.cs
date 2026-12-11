@@ -53,7 +53,9 @@ internal sealed class Trace : IScenario
         var traceId = Hex(context, 16);
         var callerSpanId = Hex(context, 8);
         Terminal.Step("clerk-ben accepts inside a caller span (trace id from the seed)");
-        Terminal.Note($"caller: trace {traceId}, span {callerSpanId}; HttpClient sends it as traceparent");
+        Terminal.Note(
+            $"caller: trace {traceId}, span {callerSpanId}; HttpClient sends it as traceparent"
+        );
         stack.Api.Spans.Clear();
         ApiResponse accept;
         using (var caller = new Activity("proof.caller"))
@@ -76,7 +78,10 @@ internal sealed class Trace : IScenario
         await Oracle.WaitUntilAsync(
             () =>
             {
-                spans = [.. stack.Api.Spans.Snapshot().Where(s => s.TraceId.ToHexString() == traceId)];
+                spans =
+                [
+                    .. stack.Api.Spans.Snapshot().Where(s => s.TraceId.ToHexString() == traceId),
+                ];
                 return Task.FromResult(spans.Any(s => s.Kind == ActivityKind.Server));
             },
             TimeSpan.FromSeconds(10),
@@ -104,9 +109,8 @@ internal sealed class Trace : IScenario
 
         var acceptSpan = server is null
             ? null
-            : byParent[server.SpanId.ToHexString()].SingleOrDefault(s =>
-                s.OperationName == "handover.accept"
-            );
+            : byParent[server.SpanId.ToHexString()]
+                .SingleOrDefault(s => s.OperationName == "handover.accept");
         context.Check(
             AcceptSpan,
             acceptSpan is not null,
@@ -128,7 +132,9 @@ internal sealed class Trace : IScenario
 
         var file = Path.Combine(context.OutputDirectory, "trace.json");
         await File.WriteAllTextAsync(file, Json(traceId, spans), cancellationToken);
-        using var written = JsonDocument.Parse(await File.ReadAllTextAsync(file, cancellationToken));
+        using var written = JsonDocument.Parse(
+            await File.ReadAllTextAsync(file, cancellationToken)
+        );
         var writtenCount = written.RootElement.GetProperty("spans").GetArrayLength();
         Terminal.Line($"trace.json: {writtenCount} spans");
         context.Check(
@@ -145,7 +151,10 @@ internal sealed class Trace : IScenario
         return Convert.ToHexStringLower(buffer);
     }
 
-    private static IEnumerable<Activity> Descendants(ILookup<string, Activity> byParent, Activity root)
+    private static IEnumerable<Activity> Descendants(
+        ILookup<string, Activity> byParent,
+        Activity root
+    )
     {
         foreach (var child in byParent[root.SpanId.ToHexString()])
         {

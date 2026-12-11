@@ -99,7 +99,9 @@ internal sealed class TamperRewrite : IScenario
             cancellationToken
         );
 
-        Terminal.Step("Oracle: the rewritten chain is linked from genesis to the new head (plain SQL)");
+        Terminal.Step(
+            "Oracle: the rewritten chain is linked from genesis to the new head (plain SQL)"
+        );
         var rewritten = await Oracle.LedgerAsync(
             stack.Database.VerifierConnectionString,
             cancellationToken

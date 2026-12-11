@@ -36,18 +36,20 @@ internal sealed class DoubleAccept : IScenario
         using var ana = new CustodyApi(stack.Api, "officer-ana");
 
         var rounds = new List<(Guid ItemId, Guid HandoverId, string Winner)>();
-        foreach (var (callers, assertion, label) in new[]
+        foreach (
+            var (callers, assertion, label) in new[]
+            {
+                (2, TwoAccepts, "laptop"),
+                (8, EightAccepts, "phone"),
+            }
+        )
         {
-            (2, TwoAccepts, "laptop"),
-            (8, EightAccepts, "phone"),
-        })
-        {
-            Terminal.Step(
-                $"officer-ana registers a {label} and hands it over to unit {Unit}"
-            );
+            Terminal.Step($"officer-ana registers a {label} and hands it over to unit {Unit}");
             var item = await ana.RegisterAsync(
                 $"CASE-2026-{context.Random.Next(1000, 9999)}",
-                label == "laptop" ? "Laptop, grey, serial SYN-0001" : "Phone, black, serial SYN-0002"
+                label == "laptop"
+                    ? "Laptop, grey, serial SYN-0001"
+                    : "Phone, black, serial SYN-0002"
             );
             var request = await ana.RequestAsync(item.Id, "unit", Unit);
 
@@ -97,14 +99,15 @@ internal sealed class DoubleAccept : IScenario
                 cancellationToken,
                 ("@id", handoverId.ToString())
             );
-            var actor = count == 0
-                ? ""
-                : await Oracle.ScalarAsync<string>(
-                    stack.Database.VerifierConnectionString,
-                    "SELECT MIN(actor) FROM ledger WHERE kind = 'HandoverAccepted' AND payload_json LIKE '%' + @id + '%'",
-                    cancellationToken,
-                    ("@id", handoverId.ToString())
-                );
+            var actor =
+                count == 0
+                    ? ""
+                    : await Oracle.ScalarAsync<string>(
+                        stack.Database.VerifierConnectionString,
+                        "SELECT MIN(actor) FROM ledger WHERE kind = 'HandoverAccepted' AND payload_json LIKE '%' + @id + '%'",
+                        cancellationToken,
+                        ("@id", handoverId.ToString())
+                    );
             Terminal.Line($"{count} | {actor}");
             oneEach &= count == 1 && actor == winner;
             details.Add($"handover {handoverId}: {count} entry by {actor} (200 caller {winner})");
@@ -125,8 +128,13 @@ internal sealed class DoubleAccept : IScenario
 
         context.Check(WinnerHolds, winnerHolds, string.Join("; ", holders));
 
-        Terminal.Step("The worker signs a checkpoint of the head; custody verify checks the whole history");
-        var ledger = await Oracle.LedgerAsync(stack.Database.VerifierConnectionString, cancellationToken);
+        Terminal.Step(
+            "The worker signs a checkpoint of the head; custody verify checks the whole history"
+        );
+        var ledger = await Oracle.LedgerAsync(
+            stack.Database.VerifierConnectionString,
+            cancellationToken
+        );
         var head = ledger[^1].Seq;
         var checkpoint = await Oracle.WaitForCheckpointAsync(
             stack.Checkpoints,
@@ -157,7 +165,9 @@ internal sealed class DoubleAccept : IScenario
         try
         {
             var ready = 0;
-            var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var start = new TaskCompletionSource(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
             var allReady = new TaskCompletionSource(
                 TaskCreationOptions.RunContinuationsAsynchronously
             );

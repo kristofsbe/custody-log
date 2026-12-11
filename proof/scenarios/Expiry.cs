@@ -36,7 +36,9 @@ internal sealed class Expiry : IScenario
         using var ana = new CustodyApi(stack.Api, "officer-ana");
         using var ben = new CustodyApi(stack.Api, "clerk-ben", "evidence-room");
 
-        Terminal.Step($"officer-ana hands a laptop to the evidence room, expiring in {ExpiresIn} s");
+        Terminal.Step(
+            $"officer-ana hands a laptop to the evidence room, expiring in {ExpiresIn} s"
+        );
         var laptop = await ana.RegisterAsync("CASE-2026-0042", "Laptop, grey, serial SYN-0001");
         var pending = await ana.RequestAsync(laptop.Id, "unit", "evidence-room", ExpiresIn);
         var expiresAt = pending.Text("expiresAt");
@@ -52,7 +54,8 @@ internal sealed class Expiry : IScenario
         Terminal.Step($"Nobody accepts the laptop; wait for expiresAt ({expiresAt})");
         var started = TimeProvider.System.GetTimestamp();
         await Oracle.WaitUntilAsync(
-            async () => await CountAsync(stack, "HandoverExpired", pending.Id, cancellationToken) > 0,
+            async () =>
+                await CountAsync(stack, "HandoverExpired", pending.Id, cancellationToken) > 0,
             TimeSpan.FromSeconds(120),
             "HandoverExpired for the laptop",
             cancellationToken
@@ -104,7 +107,11 @@ internal sealed class Expiry : IScenario
             $"{expired.Count} HandoverExpired, actor {expired.FirstOrDefault()?.Actor}, at {expired.FirstOrDefault()?.OccurredAt:O} (expiresAt {expiresAt}), status {pendingNow.Text("status")}"
         );
         var laptopHolder = Holder(laptopNow);
-        context.Check(StaysWithSender, laptopHolder == "officer-ana", $"laptop holder {laptopHolder}");
+        context.Check(
+            StaysWithSender,
+            laptopHolder == "officer-ana",
+            $"laptop holder {laptopHolder}"
+        );
 
         var acceptedExpiries = ledger.Count(r =>
             r.Kind == "HandoverExpired"
