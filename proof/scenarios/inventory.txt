@@ -2,3 +2,5 @@
 # Removing a name fails PR proof selection unless the PR has the gate-change label.
 smoke
 double-accept
+tamper-edit
+tamper-rewrite

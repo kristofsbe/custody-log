@@ -49,6 +49,27 @@ internal static class ScenarioCatalog
             ]
         ),
         new(
+            new Scenarios.TamperEdit(),
+            Covers: ["proof/scenarios/TamperEdit.cs"],
+            Assertions:
+            [
+                Scenarios.TamperEdit.Untouched,
+                Scenarios.TamperEdit.CheckpointsMatch,
+                Scenarios.TamperEdit.TriggerBlocks,
+                Scenarios.TamperEdit.EditLocated,
+            ]
+        ),
+        new(
+            new Scenarios.TamperRewrite(),
+            Covers: ["proof/scenarios/TamperRewrite.cs"],
+            Assertions:
+            [
+                Scenarios.TamperRewrite.Untouched,
+                Scenarios.TamperRewrite.Consistent,
+                Scenarios.TamperRewrite.Mismatch,
+            ]
+        ),
+        new(
             new Scenarios.Smoke(),
             Covers: ["proof/scenarios/Smoke.cs"],
             Assertions:
