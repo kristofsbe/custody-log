@@ -19,3 +19,7 @@ dotnet_diagnostic.CA2007.severity = none
 [{tests,proof}/**.cs]
 # CA5394: seeded System.Random is required for reproducible property tests and proofs; nothing here is security-related.
 dotnet_diagnostic.CA5394.severity = none
+
+[adapters/**/Migrations/*.cs]
+# Written by `dotnet ef migrations add` (raw SQL bodies are reviewed by hand); analyzers treat them as generated code.
+generated_code = true

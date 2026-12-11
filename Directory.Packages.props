@@ -13,8 +13,17 @@
     <PackageVersion Include="TngTech.ArchUnitNET.xUnitV3" Version="0.13.5" />
   </ItemGroup>
 
-  <ItemGroup Label="Canary only (lint/canaries/CoreBoundary references what core must not)">
+  <ItemGroup Label="Integration tests (containers)">
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.4" />
+    <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
+    <PackageVersion Include="Testcontainers.ServiceBus" Version="4.17.0" />
+    <PackageVersion Include="Testcontainers.Azurite" Version="4.17.0" />
+    <PackageVersion Include="Azure.Storage.Blobs" Version="12.30.2" />
+  </ItemGroup>
+
+  <ItemGroup Label="Adapters (the core boundary canary in lint/canaries/CoreBoundary also uses EF Core and Service Bus)">
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
     <PackageVersion Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
   </ItemGroup>
 </Project>

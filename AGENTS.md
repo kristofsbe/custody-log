@@ -5,6 +5,7 @@ Claim: only one eligible officer can accept a handover; the verifier locates the
 
 - `mise run verify`: every gate (format, build with warnings as errors, tests, ast-grep rules and canaries, contract checks, gate and proof script tests, actionlint, zizmor, gitleaks). Must exit 0 before you push.
 - `mise run proof <scenario...|all> --seed N`: writes `proof/out/<sha>/<scenario>/<seed>/summary.json` (+ `cast.cast`). New scenario: add it to `ScenarioCatalog` (covered paths, expected assertions) and `inventory.txt`.
+- `mise run test:integration`: container tests (Docker), projects in `CustodyLog.Integration.slnx` only; `verify` builds them but never runs them (`scripts/check-structure.sh` keeps them out of `CustodyLog.slnx`).
 - `mise run fmt`: format with CSharpier.
 - Done = `verify` green and the proof output of the touched scenarios attached to the PR.
 - Stop when: the same check fails 3 times with no new hypothesis, or the next step needs a credential, a cloud deploy, or a new dependency without an ADR in `docs/decisions.md`. Write the question down and stop.

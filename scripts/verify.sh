@@ -61,6 +61,9 @@ dotnet csharpier check .
 step "build (warnings are errors)"
 dotnet build CustodyLog.slnx -c Release
 
+step "build integration tests (warnings are errors; run by mise run test:integration, not here)"
+dotnet build CustodyLog.Integration.slnx -c Release
+
 step "tests (xUnit v3 on Microsoft.Testing.Platform, incl. ArchUnitNET canaries)"
 dotnet test --solution CustodyLog.slnx -c Release --no-build
 

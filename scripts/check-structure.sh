@@ -4,7 +4,8 @@
 #     added through Directory.Build.props or imports count too).
 #  2. CustodyLog.slnx contains the core, core test and architecture test projects (a project dropped
 #     from the solution would silently skip its tests).
-#  3. The proof runner catalog lists exactly the scenarios in proof/scenarios/inventory.txt.
+#  3. Test projects that use the container fixtures are in CustodyLog.Integration.slnx, not CustodyLog.slnx.
+#  4. The proof runner catalog lists exactly the scenarios in proof/scenarios/inventory.txt.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -54,6 +55,22 @@ for required in core/CustodyLog.Core/CustodyLog.Core.csproj \
     echo "  ok: $required"
   else
     problem "CustodyLog.slnx does not contain $required"
+  fi
+done
+
+echo "container tests only in CustodyLog.Integration.slnx"
+# A test project that uses the container fixtures needs Docker: it must run in test:integration,
+# never in verify's dotnet test (CustodyLog.slnx).
+container_tests=$(grep -lE 'CustodyLog\.Testing\.csproj' tests/*/*.csproj | sort)
+[ -n "$container_tests" ] || problem "no test project references tests/CustodyLog.Testing"
+for proj in $container_tests; do
+  pattern="<Project Path=\"${proj//./\\.}\""
+  if grep -qE "$pattern" CustodyLog.slnx; then
+    problem "$proj uses containers but is in CustodyLog.slnx"
+  elif ! grep -qE "$pattern" CustodyLog.Integration.slnx; then
+    problem "$proj uses containers but is not in CustodyLog.Integration.slnx"
+  else
+    echo "  ok: $proj"
   fi
 done
 
