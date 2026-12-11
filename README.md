@@ -1,95 +1,157 @@
-<!-- draft: needs Gemini pass -->
-
 # custody-log
 
-A tamper-evident chain of custody for police evidence. .NET 10 API and worker on SQL Server, Azure Service Bus scheduled messages, signed checkpoints in blob storage, Aspire for local orchestration.
+A tamper-evident chain-of-custody ledger for police evidence items. Built with .NET 10, EF Core, SQL Server, Azure Service Bus scheduled messages, ES256 signed checkpoints in Azure Blob Storage, and Aspire for local orchestration.
 
 ![custody verify catching an edit made by a database administrator](docs/media/demo.gif)
 
-**Key numbers** (v0.1.0, all from CI-built artifacts):
+**v0.1.0 numbers** (from CI-built artifacts in `proof-pack-v0.1.0.zip`):
 
-- 16 officers accept the same handover at the same moment: exactly 1 succeeds, 15 get `409 already-resolved` (5 seeded rounds on real SQL Server).
-- 11 tamper cases (edit, forged link, deleted row, truncated tail, consistent rewrite, edited checkpoint, untrusted key) each reported with the exact line from the spec.
-- 286 unit and property tests, 110 integration tests on real containers, 6 proof scenarios.
-- Mutation score 93.46 % on `core/`; all 21 named critical mutants are killed.
+- 16 officers accept the same handover at the same moment: 1 gets `200 OK`, 15 get `409 already-resolved` (5 seeded rounds on real SQL Server).
+- 12 tamper cases in the verifier reference vectors and 10 end-to-end tamper cases against real SQL Server and Azurite (edited payload, non-canonical JSON, case-only actor change, forged hashes, deleted row, truncated tail, consistent rewrite, edited checkpoint, untrusted key), each reported with the exact output lines from the spec.
+- 286 unit and property tests, 110 real-container integration tests, and 6 proof scenarios (25 of 25 assertions passed).
+- 93.79% mutation score on `core/`; all 21 critical mutants in `gates/critical-mutants.json` are killed.
 
-## Proof
+## Claims and proof
 
-Summary with numbers: [docs/proof.md](docs/proof.md). Full proof pack (scenario summaries, terminal recordings, OpenTelemetry trace, test and mutation reports): the `proof-pack-<tag>.zip` asset of each [release](https://github.com/kristofsbe/custody-log/releases).
+**Core claims:**
 
-## 1. Recording
+1. Only one eligible officer can accept a handover, and each item has at most one pending handover request at a time.
+2. An unaccepted handover expires automatically at or after `expiresAt` through a scheduled message, without racing an accept; custody stays with the sender.
+3. `custody verify` locates the first damaged row, gap, non-canonical payload, or broken link, and detects truncation or a consistent rewrite when it conflicts with a signed external checkpoint. Entries after the last matching checkpoint are listed as unanchored.
 
-The 60-90 s recording (terminal and Aspire dashboard) is added with the cloud run. Until then each proof scenario has a terminal recording (`cast.cast`) in the proof pack.
+**Reviewer checklist:**
 
-## 2. Architecture and claim
+- [x] Single-winner concurrent accept: `ConcurrentAcceptTests` (16 parallel callers, 5 rounds) and the `double-accept` proof scenario (2 and 8 callers).
+- [x] In-place edit, deletion, and forged-link location: `tamper-edit` proof scenario, `VerifyTamperTests`, 12 verifier tamper vectors, and property tests.
+- [x] Truncation and consistent rewrite detection: `tamper-rewrite` proof scenario, `VerifyTamperTests`, and `ChainVerifier`.
+- [x] Scheduled expiry with idempotent delivery: `expiry` proof scenario, `WorkerTests`, and `ExpiryTests`.
+- [x] End-to-end distributed trace: `trace` proof scenario exports `trace.json` across HTTP, `handover.accept`, and SQL spans.
+- [x] Independent encoding oracle: Python reference (`contracts/reference/ledger_ref.py`) matches C# byte for byte (`smoke` scenario and `VectorTests`).
+- [x] Pure core boundary and append-only checks: ArchUnitNET, ast-grep rules 001 to 003, `scripts/check-structure.sh`, and the Stryker.NET critical mutant gate.
 
-```
-API (ASP.NET Core minimal APIs, JWT; actor = token subject)
-  └─ EF Core ─▶ SQL Server
-       ledger        one global append-only hash chain (seq, prev_hash, canonical payload incl. item and actor)
-       handovers     at most one pending per item (filtered unique index), rowversion
-       expiry_outbox written in the same transaction as the request
-Worker
-  outbox dispatcher ─▶ Service Bus scheduled message ─▶ expiry consumer (idempotent)
-  checkpoint scheduler: sign {seq, head hash, key id} with ES256 ─▶ blob storage (never overwritten)
-custody verify (CLI): checkpoints from blob storage first, then one ledger snapshot via a read-only login
-```
+Detailed numbers and test breakdowns are in [docs/proof.md](docs/proof.md). Every [release](https://github.com/kristofsbe/custody-log/releases) attaches `proof-pack-<tag>.zip` with scenario summaries, terminal recordings (`cast.cast`), `trace.json`, TRX test reports, and Stryker mutation reports. A 60-90 s cloud-run recording (terminal and Aspire dashboard) is coming later.
 
-**Claim:** only one eligible officer can accept a handover. The verifier locates the first damaged row, gap or broken link, and detects truncation or a consistent rewrite when it conflicts with a signed checkpoint. Entries after the last checkpoint are shown as unanchored.
-
-**Limits:** tamper evidence, not legal admissibility. Protects against an administrator with full database rights, as long as signing and blob storage permissions stay separate from database rights. A rewrite after the last checkpoint is not detected; those entries are listed as unanchored. Only the first chain finding is located; later damage in the same run is not listed.
-
-## 3. Invariants
+### Invariants
 
 | Invariant | Enforcement layer | Where | Proof |
 |---|---|---|---|
-| Ledger rows are never updated or deleted | DB: `DENY UPDATE, DELETE` for the app role, `INSTEAD OF` trigger; lint rule 003 | `adapters/CustodyLog.Adapters.Sql/Migrations`, `lint/rules/003-ledger-append-only.yml` | `LedgerPermissionTests`, `LedgerTriggerTests` |
-| The chain cannot fork | DB: `UNIQUE(seq)`, `UNIQUE(prev_hash)`, single head row; fixed genesis hash | `adapters/CustodyLog.Adapters.Sql` | `ChainConstraintTests` |
-| Hash input is unambiguous | One versioned, length-prefixed encoder; independent Python reference and vectors | `core/`, `contracts/ledger-vectors.json` | vector tests, round-trip properties |
-| One eligible accept wins, one pending request per item | Filtered unique index, rowversion, eligibility check in the accept transaction | `CustodyCommands`, `HandoverRules` | `mise run proof double-accept --seed 1` |
-| Expiry and accept cannot both win; expiry is never lost | Database clock, outbox in the request transaction, idempotent consumer | `CustodyCommands`, `app/CustodyLog.Worker` | `mise run proof expiry --seed 1` |
-| Edits, deletions and reorderings are located | Verifier recomputes every hash | `core/` `ChainVerifier` | `mise run proof tamper-edit --seed 1`, verifier properties |
-| Truncation and consistent rewrites are detected up to the last checkpoint | Signed checkpoints listed from blob storage, compared with recomputed heads | `adapters/CustodyLog.Adapters.Blob`, `ChainVerifier` | `mise run proof tamper-rewrite --seed 1` |
-| Every entry names who did it | Actor from the JWT subject inside the hashed payload | `app/CustodyLog.Api` | API chain property test |
-| `core/` has no I/O, framework or cloud references | ArchUnitNET allowlist, ast-grep rule 001, project check | `tests/CustodyLog.Architecture.Tests`, `scripts/check-structure.sh` | `mise run verify` |
+| Ledger rows are never updated or deleted | SQL `DENY UPDATE, DELETE, ALTER` for `custody_app`, `INSTEAD OF` trigger, ast-grep rule 003 | `adapters/CustodyLog.Adapters.Sql/Migrations`, `lint/rules/003-ledger-append-only.yml` | `LedgerPermissionTests`, `LedgerTriggerTests` |
+| The chain cannot fork | `UNIQUE(seq)`, `UNIQUE(prev_hash)`, single `ledger_head` row lock, fixed genesis hash | `adapters/CustodyLog.Adapters.Sql` | `ChainConstraintTests` |
+| Hash input is unambiguous | Versioned, length-prefixed binary encoding; independent Python reference and shared vectors | `core/CustodyLog.Core/Ledger/EntryCodec.cs`, `contracts/ledger-vectors.json` | `VectorTests`, `CodecProperties`, `smoke` |
+| One eligible accept wins; one pending request per item | Filtered unique index, `rowversion` concurrency check, eligibility rules inside the accept transaction | `adapters/CustodyLog.Adapters.Sql/Commands/CustodyCommands.cs`, `core/CustodyLog.Core/Handovers/HandoverRules.cs` | `ConcurrentAcceptTests`, `mise run proof double-accept --seed 1` |
+| Expiry and accept cannot both win; expiry is not lost | Database clock (`SYSUTCDATETIME()`), outbox written in the request transaction, idempotent consumer | `adapters/CustodyLog.Adapters.Sql/Commands/CustodyCommands.cs`, `app/CustodyLog.Worker` | `ExpiryTests`, `WorkerTests`, `mise run proof expiry --seed 1` |
+| Edits, deletions, and reorderings are located | Verifier recomputes every entry hash and checks canonical JSON | `core/CustodyLog.Core/Verification/ChainVerifier.cs` | `mise run proof tamper-edit --seed 1`, `VerifierProperties`, `VerifyTamperTests` |
+| Truncation and consistent rewrites are detected up to the last checkpoint | ES256 checkpoints listed from blob storage and compared with recomputed heads | `adapters/CustodyLog.Adapters.Blob`, `core/CustodyLog.Core/Verification/ChainVerifier.cs` | `mise run proof tamper-rewrite --seed 1`, `VerifyTamperTests` |
+| Every entry names who acted | Actor taken from the JWT `sub` claim (ordinal, case-sensitive) and hashed into the entry | `app/CustodyLog.Api` | `ChainPropertyTests` |
+| `core/` has no I/O, framework, or cloud references | ArchUnitNET allowlist and file-system ban, ast-grep rule 001, project check | `tests/CustodyLog.Architecture.Tests`, `scripts/check-structure.sh` | `mise run verify` |
 
-## 4. Reproduce
+## Quick start
 
-Requirements: Linux x86-64, Docker, [mise](https://mise.jdx.dev).
+Requirements: Linux x86-64, Docker, and [mise](https://mise.jdx.dev).
 
-```
+Install the pinned toolchain (.NET SDK 10.0.405, ast-grep, gitleaks, actionlint, shellcheck, zizmor, jq, Redocly CLI, asciinema, agg):
+
+```bash
 mise install
-mise run verify                 # all static gates and unit/property tests
-mise run test:integration       # container tests
-mise run proof all --seed 1     # proof scenarios; output in proof/out/<sha>/
-mise run aspire:run             # local stack with the Aspire dashboard
 ```
 
-## 6. Tested matrix and known limits
+Run the fast verification suite (no Docker required):
 
-- Tested on GitHub-hosted `ubuntu-latest` and on one Linux x86-64 workstation. SQL Server 2022 CU28, Service Bus emulator 2.0.1, Azurite 3.38.0, all pinned by digest.
-- The Service Bus emulator delivers scheduled messages on time but does not cancel them; the design never cancels.
-- Key Vault signing is tested against a fake client only; the cloud run uses the real service.
-- What production would add: locked time-based immutability on the checkpoint container, Key Vault purge protection, per-item read authorization, alerting on verifier findings.
+```bash
+mise run verify
+```
 
-## 7. Mutation and corrections ledger
+Run the local stack with the Aspire dashboard (SQL Server, Service Bus emulator, Azurite, one-shot provisioner, API, and worker):
 
-Stryker.NET on `core/`: 93.46 %. The nightly and release workflows fail when any mutant in `gates/critical-mutants.json` survives or the score drops below 90 %.
+```bash
+mise run aspire:run
+```
 
-Corrections ledger (each rule has failing fixtures that must fire):
+Issue a local development JWT for API requests (add `--claim role=auditor` to read `/ledger` and `/ledger/head`):
 
-| Rule | Fix it asks for |
+```bash
+dotnet user-jwts create --project app/CustodyLog.Api --name officer-ana --claim unit=evidence-room
+```
+
+## Verify it yourself
+
+Without Docker, download [`proof-pack-v0.1.0.zip`](https://github.com/kristofsbe/custody-log/releases/download/v0.1.0/proof-pack-v0.1.0.zip) from the [v0.1.0 release](https://github.com/kristofsbe/custody-log/releases/tag/v0.1.0) and inspect `index.json`, the scenario summaries, terminal recordings, `trace.json`, TRX test reports, and mutation report.
+
+Locally with Docker:
+
+```bash
+mise run verify                 # static gates, contract checks, secret scan, build, 286 unit/property/architecture tests
+mise run test:integration       # 110 integration tests against real SQL Server, Service Bus emulator, and Azurite
+mise run proof all --seed 1     # all 6 fail-closed proof scenarios; writes proof/out/<sha>/<scenario>/1/
+mise run proof:pack --run-tests # builds proof/out/proof-pack-<tag-or-sha>.zip with summaries, TRX, and mutation reports
+```
+
+Each proof run clears its output directory first, issues a fresh random run ID, and passes only when `summary.json` records that run ID, commit SHA, scenario, seed, `completed: true`, `passed: true`, and every declared assertion as passed.
+
+## Architecture
+
+```text
+API (ASP.NET Core minimal APIs, JWT; actor = token sub)
+  └─ EF Core ─▶ SQL Server (custody_app login)
+       ledger        one global append-only hash chain (seq, prev_hash, canonical payload, entry_hash)
+       ledger_head   single row (UPDLOCK, HOLDLOCK) serializing appends with no seq gaps
+       handovers     at most one pending per item (filtered unique index), rowversion
+       expiry_outbox written in the same transaction as the handover request
+
+Worker
+  outbox dispatcher ─▶ Azure Service Bus scheduled message ─▶ idempotent expiry consumer
+  checkpoint scheduler: sign {seq, headHash, keyId, signedAt} with ES256 ─▶ Azure Blob Storage (If-None-Match: *)
+
+custody verify (CLI)
+  1. list and validate checkpoints directly from blob storage
+  2. read ledger from one SQL SNAPSHOT transaction via custody_verifier (SELECT on ledger only)
+```
+
+- **Pure domain core (`core/CustodyLog.Core`):** binary codec, canonical JSON writer/parser, hash chain appender, checkpoint validator, chain verifier, and handover rules. Imports only `System*` and `CustodyLog.Core*`.
+- **Database controls (`adapters/CustodyLog.Adapters.Sql`):** `custody_app` has no `UPDATE`, `DELETE`, or `ALTER` rights on `ledger`; `custody_verifier` has `SELECT` on `ledger` only. Identity columns use binary collation (`Latin1_General_100_BIN2`) so `Officer-Ana` and `officer-ana` are distinct people.
+- **Read boundary:** `custody verify` always lists checkpoints from blob storage before opening its SQL `SNAPSHOT` transaction, preventing a concurrent append from looking like truncation.
+
+## Mutation testing and static checks
+
+Stryker.NET 5.2.0 on `core/CustodyLog.Core` scored **93.79%** in `v0.1.0` (843 killed, 3 timeouts, 56 survived, 0 no coverage). The nightly and release workflows run `scripts/check-critical-mutants.sh` and fail if any of the 21 critical mutants in [gates/critical-mutants.json](gates/critical-mutants.json) survives or if the score drops below 90%. Accepted survivors are documented in [gates/critical-mutants.md](gates/critical-mutants.md).
+
+Static ast-grep rules (each verified against failing canary fixtures in `mise run verify`):
+
+| Rule | What it enforces |
 |---|---|
-| `001-core-no-infrastructure-using` | `core/` imports only `System*` and `CustodyLog.Core*`; move other code to `adapters/` or `app/`. |
-| `002-no-sync-over-async` | No `.Result` / `.Wait()` on tasks; use `await`. |
-| `003-ledger-append-only` | No `Update`, `Remove`, `Attach`, `ExecuteUpdate` or `ExecuteDelete` on the ledger set; append through `LedgerAppender`. |
+| `001-core-no-infrastructure-using` | `core/` imports only `System*` and `CustodyLog.Core*`; move I/O and framework code to `adapters/` or `app/`. |
+| `002-no-sync-over-async` | Disallows `.Result` and `.Wait()` on tasks; callers must `await`. |
+| `003-ledger-append-only` | Disallows `Update`, `Remove`, `Attach`, `ExecuteUpdate`, and `ExecuteDelete` on the ledger set; appends go through `LedgerAppender`. |
 
-## 8. Decisions and how this was built
+## Limits and what is not included
 
-Decisions: [docs/decisions.md](docs/decisions.md) (why not SQL Server ledger tables, threat model, encoding, read boundaries, scheduled messages vs polling). Encoding spec: [docs/ledger-encoding.md](docs/ledger-encoding.md). API contract: [contracts/openapi.yaml](contracts/openapi.yaml).
+**Threat model limits:**
 
-Built by AI coding agents under a lead agent: one implementer per bounded directory (core, SQL, API, CLI, worker, proof), and a verifier agent that adds adversarial tests to a pull request before merge. Examples of agent changes that checks rejected:
+- Provides tamper evidence, not legal admissibility.
+- Protects against an administrator with full database rights (`sa` or owner) only while the signing key and checkpoint blob storage stay outside database-administrator control.
+- Truncation or a consistent rewrite after the last signed checkpoint is not detected; those rows are reported as `unanchored`.
+- Verification stops at the first chain finding and reports it; later damage in the same chain is not listed in that run.
 
-- The verifier agent's adversarial property found that a checkpoint document with a lone surrogate crashed `custody verify` instead of reporting `bad-signature`; fixed before merge.
-- `mise run verify` caught a core test that built its input from an unseeded signature and failed about 6 % of the time.
-- An external review found that the first verifier compared checkpoints with stored hashes, so an edited row with untouched hashes still looked anchored; the spec and verifier now use recomputed heads, with a vector for that case.
+**Environment and test limits:**
+
+- Tested on GitHub-hosted `ubuntu-latest` and Linux x86-64. The pinned SQL Server 2022 CU28 image is amd64-only.
+- Pinned container images: SQL Server `2022-CU28-GDR1-ubuntu-22.04`, Service Bus emulator `2.0.1`, and Azurite `3.38.0` (all pinned by digest in `tests/CustodyLog.Testing/ContainerImages.cs`).
+- The Service Bus emulator delivers scheduled messages on time but does not cancel them reliably; the design never cancels scheduled messages and relies on the idempotent expiry handler.
+- Azure Key Vault signing (`ManagedKeyChainSigner`) is tested only against an in-memory fake cryptography client in CI; no cloud key vault is called during tests.
+
+**Not included (what a real deployment would add):**
+
+- Locked time-based immutability policy on the checkpoint blob container (left unlocked for local/demo teardown; writes still use `If-None-Match: *`).
+- Key Vault purge protection and managed-identity SQL users (`CREATE USER ... FROM EXTERNAL PROVIDER`).
+- Per-item read authorization (currently any authenticated caller can read items, histories, and handovers; only `role=auditor` can read `/ledger` and `/ledger/head`).
+- Alerting and monitoring wired to `custody verify` exit codes.
+
+## Decisions and further reading
+
+- [docs/proof.md](docs/proof.md) — full test, scenario, and mutation summary for `v0.1.0`.
+- [docs/decisions.md](docs/decisions.md) — architecture decision records (why a hand-built chain instead of SQL Server ledger tables, threat model, binary encoding, read boundaries, scheduled messages vs polling, fail-closed proof runner).
+- [docs/ledger-encoding.md](docs/ledger-encoding.md) — normative v1 entry encoding, canonical JSON, checkpoint format, and verifier output rules.
+- [contracts/openapi.yaml](contracts/openapi.yaml) — OpenAPI 3.1 API specification (checked against the running API in `ContractConformanceTests`).
+- [gates/critical-mutants.md](gates/critical-mutants.md) — critical mutant table and rationale for accepted survivors.
+
+One concrete example of how review tightened the design (commit `3c8a398`, recorded in [docs/decisions.md](docs/decisions.md)): an early review found that comparing checkpoints against stored `entry_hash` values allowed an edited row with untouched stored hashes to still look anchored. The spec and `ChainVerifier` were changed to compare checkpoints only against recomputed heads of the verified prefix, locked in by the `actor-edited-hashes-untouched` reference vector.
