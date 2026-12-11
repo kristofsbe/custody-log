@@ -267,6 +267,21 @@ public sealed class HandoverRulesTests
                 Handover
             )
         );
+        Assert.Equal(
+            "to",
+            Assert
+                .IsType<RequestInvalid>(
+                    HandoverRules.Request(
+                        "officer-ana",
+                        item,
+                        HandoverTarget.Person("officer-ana"),
+                        null,
+                        Now,
+                        Handover
+                    )
+                )
+                .Field
+        );
         Assert.IsType<RequestInvalid>(
             HandoverRules.Request(
                 "officer-ana",
@@ -277,8 +292,13 @@ public sealed class HandoverRulesTests
                 Handover
             )
         );
-        Assert.IsType<RequestInvalid>(
-            HandoverRules.Request("officer-ana", item, clerk, 29, Now, Handover)
+        Assert.Equal(
+            "expiresInSeconds",
+            Assert
+                .IsType<RequestInvalid>(
+                    HandoverRules.Request("officer-ana", item, clerk, 29, Now, Handover)
+                )
+                .Field
         );
         Assert.IsType<RequestInvalid>(
             HandoverRules.Request("officer-ana", item, clerk, 604_801, Now, Handover)
