@@ -2,7 +2,7 @@
   "stryker-config": {
     "project": "CustodyLog.Core.csproj",
     "test-projects": ["../tests/CustodyLog.Core.Tests/CustodyLog.Core.Tests.csproj"],
-    "test-runner": "MicrosoftTestPlatform",
+    "test-runner": "mtp",
     "configuration": "Release",
     "mutation-level": "Complete",
     "coverage-analysis": "perTest",

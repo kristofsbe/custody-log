@@ -62,7 +62,8 @@ public sealed class EdgeCaseTests
     [Fact]
     public void TimestampRangeAndArithmetic()
     {
-        Assert.False(Timestamp.TryFromMicros(Timestamp.MinMicros - 1, out _));
+        Assert.False(Timestamp.TryFromMicros(Timestamp.MinMicros - 1, out var below));
+        Assert.Equal(default, below);
         Assert.False(Timestamp.TryFromMicros(Timestamp.MaxMicros + 1, out _));
         Assert.True(Timestamp.TryFromMicros(Timestamp.MinMicros, out var min));
         Assert.Equal(Timestamp.MinValue, min);
@@ -84,6 +85,7 @@ public sealed class EdgeCaseTests
         var same = Timestamp.FromMicros(At.Micros);
         Assert.True(earlier < At && At <= same && At > earlier && At >= same && earlier != At);
         Assert.False(At < earlier || earlier > At || At <= earlier || earlier >= At);
+        Assert.False(At > same || At < same);
         Assert.Equal(-1, earlier.CompareTo(At));
         Assert.Equal(At.GetHashCode(), Timestamp.FromMicros(At.Micros).GetHashCode());
         Assert.True(At.Equals((object)Timestamp.FromMicros(At.Micros)));
@@ -156,6 +158,11 @@ public sealed class EdgeCaseTests
         Assert.True(order.Compare("\uffff", "\U0001F512") < 0);
         Assert.True(string.CompareOrdinal("\uffff", "\U0001F512") > 0);
 
+        // A shared astral prefix is skipped as one code point.
+        Assert.True(order.Compare("\U0001F512a", "\U0001F512b") < 0);
+        Assert.True(order.Compare("\U0001F512\U0001F513", "\U0001F512\U0001F512") > 0);
+        Assert.Equal(0, order.Compare("x\U0001F512", "x\U0001F512"));
+
         // Lone surrogates sort where their code unit would.
         Assert.True(order.Compare("\ud7ff", "\ud800") < 0);
         Assert.True(order.Compare("\ud800", "\ue000") < 0);
@@ -187,6 +194,7 @@ public sealed class EdgeCaseTests
         );
         Assert.Equal("payload-schema", DecodeError(Raw(pairs: [(new string('k', 64), "")])));
 
+        Assert.Equal("empty-field", DecodeError(Raw(itemId: "")));
         Assert.Equal("payload-schema", EncodeError(Fields(payload: Pairs(64))));
         Assert.Equal("too-many-pairs", EncodeError(Fields(payload: Pairs(65))));
         Assert.Equal(
@@ -212,6 +220,73 @@ public sealed class EdgeCaseTests
         Assert.Equal("bad-seq", EncodeError(Fields() with { Seq = 0 }));
         Assert.Null(EncodeError(Fields() with { Seq = ulong.MaxValue }));
         Assert.Null(EncodeError(Fields() with { OccurredAtMicros = Timestamp.MinMicros }));
+    }
+
+    [Fact]
+    public void EveryProperPrefixOfAnEncodingIsTruncated()
+    {
+        foreach (var kind in EntryKinds.All)
+        {
+            var payload = Payload.Create(
+                kind.PayloadKeys().Select(k => new KeyValuePair<string, string>(k, "v"))
+            );
+            var bytes = EntryCodec.Encode(
+                LedgerEntry.Create(7, kind, Item, "clerk-ben", At, payload, Hash32.Genesis).Value
+            );
+            for (var length = 0; length < bytes.Length; length++)
+            {
+                Assert.Equal("truncated", DecodeError(bytes[..length]));
+            }
+
+            Assert.Null(DecodeError(bytes));
+            Assert.Equal("trailing-bytes", DecodeError([.. bytes, 0]));
+        }
+    }
+
+    [Fact]
+    public void PayloadBuildersMatchTheV1KeySets()
+    {
+        var handover = Guid.Parse("4f3e2d1c-0b9a-4877-8665-544332211000");
+        var built = new (EntryKind Kind, Payload Payload)[]
+        {
+            (EntryKind.ItemRegistered, Payloads.ItemRegistered("CASE-1", "Laptop")),
+            (
+                EntryKind.HandoverRequested,
+                Payloads.HandoverRequested(handover, HandoverTarget.Unit("evidence-room"), At)
+            ),
+            (EntryKind.HandoverAccepted, Payloads.HandoverAccepted(handover, "")),
+            (EntryKind.HandoverDeclined, Payloads.HandoverDeclined(handover)),
+            (EntryKind.HandoverExpired, Payloads.HandoverExpired(handover)),
+        };
+        foreach (var (kind, payload) in built)
+        {
+            Assert.Equal(kind.PayloadKeys(), payload.Pairs.Select(p => p.Key));
+            Assert.IsType<CodecOk<LedgerEntry>>(
+                LedgerEntry.Create(1, kind, Item, "clerk-ben", At, payload, Hash32.Genesis)
+            );
+        }
+
+        Assert.Equal(
+            "{\"caseRef\":\"CASE-1\",\"description\":\"Laptop\"}",
+            CanonicalPayloadJson.Write(built[0].Payload)
+        );
+        Assert.Equal(
+            "{\"expiresAt\":\"2026-03-14T09:20:00.000000Z\",\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            CanonicalPayloadJson.Write(built[1].Payload)
+        );
+        Assert.Equal(
+            "{\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"unit\":\"\"}",
+            CanonicalPayloadJson.Write(built[2].Payload)
+        );
+        Assert.Equal(["caseRef", "description"], EntryKind.ItemRegistered.PayloadKeys());
+        Assert.Equal(
+            ["expiresAt", "handoverId", "toId", "toKind"],
+            EntryKind.HandoverRequested.PayloadKeys()
+        );
+        Assert.Equal(["handoverId", "unit"], EntryKind.HandoverAccepted.PayloadKeys());
+        Assert.Equal(["handoverId"], EntryKind.HandoverDeclined.PayloadKeys());
+        Assert.Equal(["handoverId"], EntryKind.HandoverExpired.PayloadKeys());
+        Assert.Equal(5, EntryKinds.All.Distinct().Count());
     }
 
     [Theory]
@@ -308,6 +383,9 @@ public sealed class EdgeCaseTests
         var b = Payload.Create([new("a", "1"), new("b", "2")]);
         Assert.Equal(a, b);
         Assert.Equal(a.GetHashCode(), b.GetHashCode());
+        Assert.NotEqual(a.GetHashCode(), Payload.Of(("b", "2"), ("a", "x")).GetHashCode());
+        Assert.NotEqual(a.GetHashCode(), Payload.Of(("b", "2"), ("x", "1")).GetHashCode());
+        Assert.NotEqual(a.GetHashCode(), Payload.Of(("a", "1"), ("c", "2")).GetHashCode());
         Assert.True(a.Equals((object)b));
         Assert.NotEqual(a, Payload.Of(("a", "1"), ("b", "3")));
         Assert.NotEqual(a, Payload.Of(("a", "1"), ("c", "2")));
@@ -339,6 +417,12 @@ public sealed class EdgeCaseTests
     [InlineData("{a:\"x\"}")]
     [InlineData("\"a\"")]
     [InlineData(" ")]
+    [InlineData("{\"a\":}")]
+    [InlineData("{:\"x\"}")]
+    [InlineData("{\"a\":\"\\u}")]
+    [InlineData("{\"a\":\"\\x}")]
+    [InlineData("{\"a\":\"\u0001}")]
+    [InlineData("{\"a\":\"\u001f\"}")]
     public void MalformedJsonIsRejected(string text)
     {
         Assert.False(CanonicalPayloadJson.TryParse(text, out _));
@@ -350,6 +434,13 @@ public sealed class EdgeCaseTests
     [InlineData("{\"a\":\"\\u0041\\u00E9\\ud83d\\udd12\"}", "A\u00e9\U0001F512")]
     [InlineData(" {\t\"a\"\r\n:\n\"x\" } ", "x")]
     public void StrictParserReadsAnyValidSpelling(string text, string expected)
+    {
+        Assert.True(CanonicalPayloadJson.TryParse(" { } ", out var empty));
+        Assert.Equal(Payload.Empty, empty);
+        ReadsA(text, expected);
+    }
+
+    private static void ReadsA(string text, string expected)
     {
         Assert.True(CanonicalPayloadJson.TryParse(text, out var payload));
         Assert.True(payload.TryGetValue("a", out var value));
@@ -389,7 +480,10 @@ public sealed class EdgeCaseTests
 
         // Padded, standard base64 alphabet, too short, too long, and a last character with non-zero spare bits.
         var bytes = System.Buffers.Text.Base64Url.DecodeFromChars(signature);
-        var lastBits = signature[..^1] + (char)(signature[^1] ^ 1);
+        const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+        var lastBits =
+            signature[..^1]
+            + alphabet[alphabet.IndexOf(signature[^1], StringComparison.Ordinal) | 1];
         foreach (
             var bad in new[]
             {
@@ -539,6 +633,20 @@ public sealed class EdgeCaseTests
         );
         Assert.Equal("link-broken at seq 0", Line([rows[0] with { Seq = 0 }, rows[1]]));
 
+        // Check 3 (cannot be encoded) runs before check 4 (link).
+        var flipped = rows[1].PrevHash.ToArray();
+        flipped[0] ^= 1;
+        Assert.Equal(
+            "content-changed at seq 2",
+            Line(Edited(rows[1] with { Kind = "ItemDeleted", PrevHash = flipped }))
+        );
+        Assert.Equal("link-broken at seq 2", Line(Edited(rows[1] with { PrevHash = flipped })));
+
+        var top = ChainAppender
+            .Append(new ChainHead(long.MaxValue - 1, Hash32.Genesis), Draft())
+            .Value;
+        Assert.Equal(long.MaxValue, StoredLedgerRow.From(top).Seq);
+
         // A checkpoint for seq 0 can never match a row.
         var zero = new ValidCheckpoint(new CheckpointFields(0, Hash32.Genesis, "k", At));
         Assert.Equal(
@@ -646,7 +754,8 @@ public sealed class EdgeCaseTests
     /// <summary>Unchecked encoding with an arbitrary kind and pairs (for limits the encoder would reject earlier).</summary>
     private static byte[] Raw(
         string kind = "HandoverDeclined",
-        (string Key, string Value)[]? pairs = null
+        (string Key, string Value)[]? pairs = null,
+        string? itemId = null
     )
     {
         pairs ??= [("handoverId", Item.ToString())];
@@ -656,7 +765,7 @@ public sealed class EdgeCaseTests
         output.AddRange(BigEndian((ulong)1));
         output.AddRange(Hash32.Genesis.ToArray());
         Str(kind);
-        Str(Item.ToString());
+        Str(itemId ?? Item.ToString());
         Str("clerk-ben");
         output.AddRange(BigEndian((ulong)At.Micros));
         output.AddRange(BigEndian((uint)pairs.Length));
