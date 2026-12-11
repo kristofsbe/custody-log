@@ -3,9 +3,11 @@ using CustodyLog.Adapters.Sql.Commands;
 using CustodyLog.Adapters.Sql.Queries;
 using CustodyLog.Api;
 using CustodyLog.Api.Endpoints;
+using CustodyLog.ServiceDefaults;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults();
 
 builder.Services.AddDbContext<CustodyDbContext>(
     (services, options) =>

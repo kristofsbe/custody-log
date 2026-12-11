@@ -2,6 +2,7 @@
   <!-- Integration tests (Docker containers). Built by `mise run verify`, run by `mise run test:integration`. -->
   <Folder Name="/adapters/">
     <Project Path="adapters/CustodyLog.Adapters.Blob/CustodyLog.Adapters.Blob.csproj" />
+    <Project Path="adapters/CustodyLog.Adapters.Broker/CustodyLog.Adapters.Broker.csproj" />
     <Project Path="adapters/CustodyLog.Adapters.LedgerReader/CustodyLog.Adapters.LedgerReader.csproj" />
     <Project Path="adapters/CustodyLog.Adapters.Signing/CustodyLog.Adapters.Signing.csproj" />
     <Project Path="adapters/CustodyLog.Adapters.Sql/CustodyLog.Adapters.Sql.csproj" />
@@ -9,6 +10,9 @@
   <Folder Name="/app/">
     <Project Path="app/CustodyLog.Api/CustodyLog.Api.csproj" />
     <Project Path="app/CustodyLog.Cli/CustodyLog.Cli.csproj" />
+    <Project Path="app/CustodyLog.Provisioner/CustodyLog.Provisioner.csproj" />
+    <Project Path="app/CustodyLog.ServiceDefaults/CustodyLog.ServiceDefaults.csproj" />
+    <Project Path="app/CustodyLog.Worker/CustodyLog.Worker.csproj" />
     <Project Path="core/CustodyLog.Core/CustodyLog.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -16,5 +20,6 @@
     <Project Path="tests/CustodyLog.Api.Tests/CustodyLog.Api.Tests.csproj" />
     <Project Path="tests/CustodyLog.Cli.Tests/CustodyLog.Cli.Tests.csproj" />
     <Project Path="tests/CustodyLog.Testing/CustodyLog.Testing.csproj" />
+    <Project Path="tests/CustodyLog.Worker.Tests/CustodyLog.Worker.Tests.csproj" />
   </Folder>
 </Solution>

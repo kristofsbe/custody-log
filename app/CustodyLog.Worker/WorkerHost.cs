@@ -1,0 +1,201 @@
+using Azure.Messaging.ServiceBus;
+using Azure.Storage.Blobs;
+using CustodyLog.Adapters.Blob;
+using CustodyLog.Adapters.Broker;
+using CustodyLog.Adapters.LedgerReader;
+using CustodyLog.Adapters.Signing;
+using CustodyLog.Adapters.Sql;
+using CustodyLog.Core.Checkpoints;
+using CustodyLog.ServiceDefaults;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
+
+namespace CustodyLog.Worker;
+
+/// <summary>Registers the worker's services from configuration (used by Program and by the tests).</summary>
+internal static class WorkerHost
+{
+    /// <summary>
+    /// Adds the service defaults, the expiry dispatcher and consumer and (when an interval and a signing key are
+    /// configured) the checkpoint scheduler. Loads the signing key now, so a bad key stops the start.
+    /// </summary>
+    public static async Task ConfigureAsync(
+        HostApplicationBuilder builder,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.AddServiceDefaults();
+        var options = builder.Configuration.GetSection(WorkerOptions.Section).Get<WorkerOptions>()
+            ?? new WorkerOptions();
+        builder.Services.AddSingleton(Options.Create(options));
+        builder.Services.AddSingleton(TimeProvider.System);
+
+        var database = Required(builder.Configuration, WorkerOptions.DatabaseConnection);
+        var broker = Required(builder.Configuration, WorkerOptions.BrokerConnection);
+        Func<CustodyDbContext> createContext = () =>
+            new CustodyDbContext(
+                new DbContextOptionsBuilder<CustodyDbContext>()
+                    .UseSqlServer(database)
+                    .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
+                    .Options
+            );
+
+        builder.Services.AddSingleton(_ => new ServiceBusClient(broker));
+        builder.Services.AddSingleton<IExpiryScheduler>(services => new ExpiryScheduler(
+            services.GetRequiredService<ServiceBusClient>().CreateSender(options.ExpiryQueue)
+        ));
+        builder.Services.AddSingleton(services => new ExpiryDispatcher(
+            createContext,
+            services.GetRequiredService<IExpiryScheduler>(),
+            services.GetRequiredService<ILogger<ExpiryDispatcher>>()
+        ));
+        builder.Services.AddHostedService(services => new DispatcherService(
+            services.GetRequiredService<ExpiryDispatcher>(),
+            TimeSpan.FromSeconds(Math.Max(1, options.DispatchIntervalSeconds)),
+            Math.Max(1, options.DispatchBatchSize),
+            services.GetRequiredService<TimeProvider>(),
+            services.GetRequiredService<ILogger<DispatcherService>>()
+        ));
+
+        builder.Services.AddSingleton(services => new ExpiryHandler(
+            createContext,
+            services.GetRequiredService<ILogger<ExpiryHandler>>()
+        ));
+        builder.Services.AddSingleton(services =>
+        {
+            var logger = services.GetRequiredService<ILogger<ExpiryConsumer>>();
+            return new ExpiryConsumer(
+                services.GetRequiredService<ServiceBusClient>(),
+                options.ExpiryQueue,
+                services.GetRequiredService<ExpiryHandler>().HandleAsync,
+                services.GetRequiredService<TimeProvider>(),
+                error =>
+                {
+                    WorkerLog.ConsumerError(logger, error);
+                    return Task.CompletedTask;
+                }
+            );
+        });
+        builder.Services.AddHostedService(services => new ExpiryConsumerService(
+            services.GetRequiredService<ExpiryConsumer>()
+        ));
+
+        builder
+            .Services.AddHealthChecks()
+            .AddCheck(
+                "database",
+                new DelegateHealthCheck(async ct =>
+                {
+                    await using var db = createContext();
+                    return await db.Database.CanConnectAsync(ct);
+                })
+            );
+
+        if (options.CheckpointIntervalSeconds > 0)
+        {
+            await AddCheckpointSchedulerAsync(
+                builder,
+                options,
+                builder.Configuration.GetConnectionString(WorkerOptions.VerifierConnection)
+                    is { Length: > 0 } verifier
+                    ? verifier
+                    : database,
+                cancellationToken
+            );
+        }
+    }
+
+    private static async Task AddCheckpointSchedulerAsync(
+        HostApplicationBuilder builder,
+        WorkerOptions options,
+        string ledgerReadConnection,
+        CancellationToken cancellationToken
+    )
+    {
+        var signer = await LoadSignerAsync(options, cancellationToken);
+        var (blob, container) = options.SplitBlobConnection(
+            Required(builder.Configuration, WorkerOptions.CheckpointsConnection)
+        );
+        var store = new BlobCheckpointStore(new BlobContainerClient(blob, container));
+        if (options.CreateCheckpointContainer)
+        {
+            await store.CreateContainerIfNotExistsAsync(cancellationToken);
+        }
+
+        builder.Services.AddSingleton(signer);
+        builder.Services.AddHostedService(services =>
+        {
+            var reader = new LedgerSnapshotReader(ledgerReadConnection);
+            var job = new CheckpointJob(
+                reader.ReadHeadAsync,
+                store,
+                signer,
+                services.GetRequiredService<TimeProvider>()
+            );
+            return new CheckpointScheduler(
+                job,
+                TimeSpan.FromSeconds(options.CheckpointIntervalSeconds),
+                services.GetRequiredService<TimeProvider>(),
+                services.GetRequiredService<ILogger<CheckpointScheduler>>()
+            );
+        });
+    }
+
+    private static async Task<IChainSigner> LoadSignerAsync(
+        WorkerOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        if (options.SigningKeyUri is { } keyUri)
+        {
+            return ManagedKeyChainSigner.Create(
+                keyUri,
+                options.SigningKeyId
+                    ?? throw new InvalidOperationException(
+                        "Worker:SigningKeyUri needs Worker:SigningKeyId."
+                    ),
+                options.ManagedIdentityClientId
+            );
+        }
+
+        var path = options.SigningKeyPath
+            ?? throw new InvalidOperationException(
+                "The checkpoint scheduler needs Worker:SigningKeyPath or Worker:SigningKeyUri (or Worker:CheckpointIntervalSeconds = 0)."
+            );
+        var keyId = options.SigningKeyId
+            ?? KeyIds.FromFileName(path)
+            ?? throw new InvalidOperationException(
+                "Worker:SigningKeyId is required when the key file name is not a key id."
+            );
+        return await LocalEcdsaSigner.FromPemFileAsync(path, keyId, cancellationToken);
+    }
+
+    private static string Required(IConfiguration configuration, string name) =>
+        configuration.GetConnectionString(name) is { Length: > 0 } value
+            ? value
+            : throw new InvalidOperationException($"Connection string '{name}' is not configured.");
+
+    private sealed class DelegateHealthCheck(Func<CancellationToken, Task<bool>> check)
+        : IHealthCheck
+    {
+        public async Task<HealthCheckResult> CheckHealthAsync(
+            HealthCheckContext context,
+            CancellationToken cancellationToken = default
+        ) =>
+            await check(cancellationToken)
+                ? HealthCheckResult.Healthy()
+                : HealthCheckResult.Unhealthy();
+    }
+}
+
+/// <summary>Log messages shared by the worker setup.</summary>
+internal static partial class WorkerLog
+{
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        Message = "Expiry consumer error; the broker redelivers the message"
+    )]
+    public static partial void ConsumerError(ILogger logger, Exception exception);
+}

@@ -38,3 +38,7 @@ run = "bash scripts/test-integration.sh"
 [tasks.fmt]
 description = "Format C# with CSharpier"
 run = ["dotnet tool restore", "dotnet csharpier format ."]
+
+[tasks."aspire:run"]
+description = "Local stack through the Aspire AppHost (Docker; first build downloads the Aspire CLI bundle); not used in CI"
+run = "dotnet run --project app/CustodyLog.AppHost"

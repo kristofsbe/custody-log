@@ -17,3 +17,6 @@ proof/out/
 
 # Local agent worktrees
 .claude/
+
+# Local development signing keys (made by the provisioner)
+app/CustodyLog.AppHost/.keys/

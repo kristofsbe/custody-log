@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CustodyLog.Adapters.Sql.Commands;
 using CustodyLog.Adapters.Sql.Queries;
 using CustodyLog.Core.Handovers;
+using CustodyLog.ServiceDefaults;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CustodyLog.Api.Endpoints;
@@ -50,10 +51,18 @@ internal static class HandoverEndpoints
         ClaimsPrincipal user,
         CustodyCommands commands,
         CancellationToken cancellationToken
-    ) =>
-        ToResult(
-            await commands.AcceptHandoverAsync(user.GetCaller(), handoverId, cancellationToken)
+    )
+    {
+        using var activity = CustodyTelemetry.Source.StartActivity("handover.accept");
+        activity?.SetTag("custody.handover_id", handoverId);
+        var result = await commands.AcceptHandoverAsync(
+            user.GetCaller(),
+            handoverId,
+            cancellationToken
         );
+        activity?.SetTag("custody.outcome", result.Decision?.GetType().Name ?? "NotFound");
+        return ToResult(result);
+    }
 
     private static async Task<Results<Ok<HandoverDto>, ProblemHttpResult>> DeclineAsync(
         Guid handoverId,
