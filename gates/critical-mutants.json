@@ -1,0 +1,6 @@
+{
+  "floor": 90,
+  "mutants": [
+    {"id": 1, "file": "Verification/ChainVerifier.cs", "method": "ChainWalk.Check", "mutator": "Equality mutation", "original": "row.Seq > expectedSeq", "replacement": "row.Seq >= expectedSeq"}
+  ]
+}

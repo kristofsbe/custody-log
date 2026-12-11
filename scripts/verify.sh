@@ -82,4 +82,7 @@ bash scripts/test-proof-select.sh
 step "proof pack refuses incomplete or failed proof"
 bash scripts/test-proof-pack.sh
 
+step "mutation gate: critical mutants and score floor (fake Stryker reports)"
+bash scripts/test-critical-mutants.sh
+
 printf '\nverify: all gates passed\n'
