@@ -52,7 +52,7 @@ var storage = builder
     );
 var checkpoints = storage.AddBlobContainer("checkpoints");
 
-// Login passwords: generated once and kept in the AppHost's user secrets, never in the repo.
+// Login passwords: generated once and persisted by Aspire (~/.aspire/secrets/custody-log-apphost/), never in the repo.
 var passwordRule = new GenerateParameterDefault
 {
     MinLength = 32,
@@ -97,6 +97,9 @@ var verifierConnection = ReferenceExpression.Create(
 builder
     .AddDotnetProject("api", "../CustodyLog.Api/CustodyLog.Api.csproj")
     .WithHttpEndpoint(env: "ASPNETCORE_HTTP_PORTS")
+    // Development loads the API's user secrets and appsettings.Development.json: the `dotnet user-jwts`
+    // signing key, issuer and audience. Local runs only; publish mode returned above.
+    .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
     .WithEnvironment("ConnectionStrings__Custody", appConnection)
     .WithHttpHealthCheck("/health")
     .WaitForCompletion(provisioner);

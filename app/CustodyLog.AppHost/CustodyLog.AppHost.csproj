@@ -4,6 +4,9 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <UserSecretsId>custody-log-apphost</UserSecretsId>
+    <!-- The SQL Server health check runs Microsoft.Data.SqlClient in this process, which refuses invariant
+         globalization mode; with it the sql resource stays Unhealthy and nothing that waits for it starts. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
 
   <ItemGroup>

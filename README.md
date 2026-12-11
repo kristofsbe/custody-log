@@ -70,8 +70,45 @@ mise run aspire:run
 Issue a local development JWT for API requests (add `--claim role=auditor` to read `/ledger` and `/ledger/head`):
 
 ```bash
-dotnet user-jwts create --project app/CustodyLog.Api --name officer-ana --claim unit=evidence-room
+dotnet user-jwts create --project app/CustodyLog.Api --audience custody-log --name officer-ana --claim unit=evidence-room
 ```
+
+## Walkthrough
+
+<!-- draft: needs Gemini pass -->
+
+One pass through the local stack: register an item, hand it over, and verify the ledger. Start the stack with `mise run aspire:run` and open the dashboard link it prints. Wait until `api` and `worker` are Running and `provisioner` is Finished.
+
+Set `API` to the `api` URL shown in the dashboard, then issue three local tokens:
+
+```bash
+API=http://localhost:<api-port>
+ANA=$(dotnet user-jwts create --project app/CustodyLog.Api --audience custody-log --name officer-ana --claim unit=evidence-room --output token)
+BEN=$(dotnet user-jwts create --project app/CustodyLog.Api --audience custody-log --name officer-ben --output token)
+AUD=$(dotnet user-jwts create --project app/CustodyLog.Api --audience custody-log --name auditor-ann --claim role=auditor --output token)
+```
+
+The OpenAPI document is at `$API/openapi/v1.json` (no token needed). Register an item as `officer-ana`, request a handover to `officer-ben`, and accept it as `officer-ben`:
+
+```bash
+ITEM=$(curl -s -X POST "$API/items" -H "Authorization: Bearer $ANA" -H 'Content-Type: application/json' \
+  -d '{"description":"Laptop, grey, serial SYN-0001","caseRef":"CASE-2026-0042"}' | jq -r .id)
+HO=$(curl -s -X POST "$API/items/$ITEM/handovers" -H "Authorization: Bearer $ANA" -H 'Content-Type: application/json' \
+  -d '{"to":{"kind":"person","id":"officer-ben"},"expiresInSeconds":3600}' | jq -r .id)
+curl -s -X POST "$API/handovers/$HO/accept" -H "Authorization: Bearer $BEN"   # 200, "status":"accepted"
+curl -s "$API/ledger/head" -H "Authorization: Bearer $AUD"                    # {"seq":3,"entryHash":"..."}
+```
+
+Verify the chain against the signed checkpoints. In the dashboard, open the `worker` resource and copy two environment variables: `ConnectionStrings__Verifier` (the read-only `custody_verifier` login) and `CHECKPOINTS_CONNECTIONSTRING` (Azurite). The provisioner writes the local signing key pair to `app/CustodyLog.AppHost/.keys/`.
+
+```bash
+export CUSTODY_SQL='<ConnectionStrings__Verifier value>'
+export CUSTODY_BLOB='<CHECKPOINTS_CONNECTIONSTRING value>'
+dotnet run --project app/CustodyLog.Cli -- verify --container checkpoints \
+  --public-key app/CustodyLog.AppHost/.keys/local-dev-1.pub.pem
+```
+
+Right after the accept this prints `ok` and `unanchored: seq 2..3` (exit 0). The worker signs a checkpoint every 30 seconds; after that the same command prints only `ok`. Stop the stack with Ctrl+C; Aspire removes its containers.
 
 ## Verify it yourself
 
@@ -145,6 +182,14 @@ Static ast-grep rules (each verified against failing canary fixtures in `mise ru
 - Key Vault purge protection and managed-identity SQL users (`CREATE USER ... FROM EXTERNAL PROVIDER`).
 - Per-item read authorization (currently any authenticated caller can read items, histories, and handovers; only `role=auditor` can read `/ledger` and `/ledger/head`).
 - Alerting and monitoring wired to `custody verify` exit codes.
+
+## How this was built
+
+<!-- draft: needs Gemini pass -->
+
+The code was written by AI coding agents under one lead agent. Each implementer agent owned one bounded directory (`core/`, the SQL adapter, the API, the CLI and signing, the worker, the proof runner) and worked from a written brief. A separate verifier agent checked every pull request before merge: it tried to break the change with adversarial tests and ran `mise run verify` and the container tests. External review rounds also checked the spec and the code. Every merge needed the gates in this README to pass.
+
+Example of a rejected agent change: the core agent's checkpoint parser threw an exception on a lone UTF-16 surrogate in the key id (`"keyId":"\ud800"`). Anyone who could write to blob storage could then make `custody verify` crash instead of reporting `bad-signature`. The verifier agent's adversarial test `CheckpointDocumentWithLoneSurrogatesIsInvalidNotAnError` caught it, and it was fixed before merge (PR #10). More cases are listed in [docs/decisions.md](docs/decisions.md#rejected-agent-changes).
 
 ## Decisions and further reading
 
