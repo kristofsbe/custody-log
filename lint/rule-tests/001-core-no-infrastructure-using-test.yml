@@ -1,16 +1,35 @@
 id: 001-core-no-infrastructure-using
 valid:
+  - using System;
   - using System.Security.Cryptography;
   - using CustodyLog.Core;
-  - using AzureLike.Things;
-  - using Microsoft.Extensions.Logging;
-  - using Microsoft.AspNetCoreLike;
+  - using CustodyLog.Core.Ledger;
+  - global using System.Linq;
+  - using static System.Math;
+  - global using static System.Buffers.Binary.BinaryPrimitives;
+  - using Bytes = System.ReadOnlyMemory<byte>;
+  - using Index = System.Collections.Generic.Dictionary<string, CustodyLog.Core.Hex>;
+  - global using Pairs = System.Collections.Generic.List<(string, int?)>;
+  - using global::System.Text;
+  - using Raw = byte[];
 invalid:
-  - using Microsoft.EntityFrameworkCore;
-  - using Microsoft.EntityFrameworkCore.Storage;
+  # plain
+  - using Microsoft.Extensions.Logging;
   - using Azure;
-  - using Azure.Messaging.ServiceBus;
-  - using Microsoft.AspNetCore.Http;
-  - global using Azure.Storage.Blobs;
+  - using CustodyLog.Adapters;
+  - using CustodyLog.CoreExtras;
+  - using SystemExtras.Text;
+  - using global::Azure.Core;
+  # global
+  - global using Microsoft.EntityFrameworkCore;
+  # static
   - using static Microsoft.EntityFrameworkCore.EF;
+  # alias
   - using Db = Microsoft.EntityFrameworkCore.DbContext;
+  # global using static
+  - global using static Microsoft.AspNetCore.Http.Results;
+  # alias to a generic: the generic type or any type argument outside the allowlist
+  - using Clients = System.Collections.Generic.List<Azure.Messaging.ServiceBus.ServiceBusClient>;
+  - using Cache = Microsoft.Extensions.Caching.Memory.MemoryCache<string>;
+  # alias to a tuple with element names (allowlist cannot tell names from types)
+  - using Point = (int X, int Y);

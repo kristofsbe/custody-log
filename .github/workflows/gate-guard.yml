@@ -24,9 +24,22 @@ jobs:
         run: |
           set -euo pipefail
           files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)')
-          # Gates and the code that implements them. package.json and lockfiles stay unprotected.
-          gates='^(\.github/|lint/|proof/scenarios/|gates/|scripts/verify\.sh$|scripts/canary-|sgconfig\.yml$|mise\.toml$|Directory\.Build\.props$)|(^|/)(stryker-config\.json|BannedSymbols\.txt|\.editorconfig)$'
-          touched=$(printf '%s\n' "$files" | grep -E "$gates" || true)
+          # The files API lists at most 3000 files; fail closed when the list is incomplete.
+          listed=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' | sed '/^$/d' | wc -l)
+          changed=$(gh api "repos/$REPO/pulls/$PR" --jq '.changed_files')
+          if [ "$listed" -lt "$changed" ]; then
+            echo "::error::Listed $listed of $changed changed files; cannot check gates. Split the PR."
+            exit 1
+          fi
+          # Gates and the code that implements them (table and reasons: docs/decisions.md, "Gated paths").
+          # Case-insensitive. Directory.Packages.props, package.json and lockfiles stay unprotected.
+          gates='^(\.github/|\.config/|\.?mise/|gates/|lint/|proof/|scripts/|tests/CustodyLog\.Architecture\.Tests/|sgconfig\.yml$|\.?mise(\.[^/]*)?\.toml$|\.tool-versions$)|(^|/)(global\.json|Directory\.(Build|Solution)\.(props|targets|rsp)|\.editorconfig|nuget\.config|\.gitleaks\.toml|\.gitleaksignore|\.csharpierignore|\.csharpierrc(\.[^/]*)?|stryker-config\.json|BannedSymbols\.txt|[^/]+\.(sln|slnx|slnf))$'
+          status=0
+          touched=$(printf '%s\n' "$files" | grep -iE "$gates") || status=$?
+          if [ "$status" -gt 1 ]; then
+            echo "::error::grep failed ($status); cannot check gates."
+            exit 1
+          fi
           if [ -z "$touched" ]; then
             echo "No gate files touched."
             exit 0

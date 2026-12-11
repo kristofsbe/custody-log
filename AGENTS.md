@@ -3,14 +3,14 @@
 custody-log: a tamper-evident chain of custody for evidence items (.NET 10, EF Core, SQL Server, Azure Service Bus, Aspire).
 Claim: only one eligible officer can accept a handover; an edit or deletion of history by someone with database access is detected and located; a full rewrite is detected up to the last signed checkpoint.
 
-- `mise run verify`: every gate (format, build with warnings as errors, tests, ast-grep rules and canaries, actionlint, zizmor, gitleaks). Must exit 0 before you push.
-- `mise run proof <scenario|all> --seed N`: writes `proof/out/<sha>/<scenario>/<seed>/summary.json` (+ `cast.cast`).
+- `mise run verify`: every gate (format, build with warnings as errors, tests, ast-grep rules and canaries, contract checks, gate and proof script tests, actionlint, zizmor, gitleaks). Must exit 0 before you push.
+- `mise run proof <scenario...|all> --seed N`: writes `proof/out/<sha>/<scenario>/<seed>/summary.json` (+ `cast.cast`). New scenario: add it to `ScenarioCatalog` (covered paths, expected assertions) and `inventory.txt`.
 - `mise run fmt`: format with CSharpier.
 - Done = `verify` green and the proof output of the touched scenarios attached to the PR.
 - Stop when: the same check fails 3 times with no new hypothesis, or the next step needs a credential, a cloud deploy, or a new dependency without an ADR in `docs/decisions.md`. Write the question down and stop.
 - If you were corrected, add a rule (`lint/rules/`) or a test, not a sentence here.
-- `core/` is pure: no EF Core, Azure, ASP.NET Core, hosting, HTTP or SqlClient (ArchUnitNET + ast-grep). Time comes from `TimeProvider`, randomness from a logged seed.
-- Gated paths (`.github/`, `lint/`, `proof/scenarios/`, `BannedSymbols.txt`, `.editorconfig`, ...) need the `gate-change` label.
+- `core/` is pure: only `System*` and `CustodyLog.Core*`, no file system, no package references (ArchUnitNET + ast-grep + `scripts/check-structure.sh`). Time comes from `TimeProvider`, randomness from a logged seed.
+- Gated paths (`.github/`, `lint/`, `proof/`, `scripts/`, build and tool config, ...; table in `docs/decisions.md`) need the `gate-change` label.
 
 Pointers for fast-moving APIs:
 - Aspire 17: AppHost is `Microsoft.NET.Sdk` + `Aspire.Hosting.AppHost` 17.0.1 (no `Aspire.AppHost.Sdk`); `AddProject<T>` became `AddDotnetProject(name, path)` in `Aspire.Hosting.Dotnet`.

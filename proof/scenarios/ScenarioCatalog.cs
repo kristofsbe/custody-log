@@ -1,7 +1,48 @@
 namespace CustodyLog.Proof;
 
-/// <summary>Every proof scenario. `mise run proof all` runs this list.</summary>
+/// <summary>
+/// Every proof scenario, the paths it covers and the assertions it must record.
+/// Must list exactly the names in proof/scenarios/inventory.txt (checked in verify).
+/// </summary>
 internal static class ScenarioCatalog
 {
-    public static IReadOnlyList<IScenario> All { get; } = [new Scenarios.Smoke()];
+    /// <summary>Changes under these prefixes can affect any scenario: PR proof runs select all.</summary>
+    public static IReadOnlyList<string> SelectsAll { get; } =
+    [
+        "core/",
+        "adapters/",
+        "app/",
+        "proof/runner/",
+        "proof/scenarios/ScenarioCatalog.cs",
+        "proof/scenarios/inventory.txt",
+    ];
+
+    /// <summary>
+    /// Changes under these prefixes cannot change what a scenario does. A PR that only touches these
+    /// runs <c>smoke</c>. Any path in neither list nor a scenario's <c>Covers</c> selects all.
+    /// </summary>
+    public static IReadOnlyList<string> SelectsNone { get; } =
+    [
+        "docs/",
+        "lint/",
+        "tests/CustodyLog.Architecture.Tests/",
+        "tests/CustodyLog.Core.Tests/",
+        "AGENTS.md",
+        "LICENSE",
+        "README.md",
+    ];
+
+    public static IReadOnlyList<CatalogEntry> All { get; } =
+    [
+        new(
+            new Scenarios.Smoke(),
+            Covers: ["proof/scenarios/Smoke.cs"],
+            Assertions:
+            [
+                "core hex of SHA-256('abc') matches FIPS 180-2",
+                "core hex round-trips seeded bytes",
+                "core hex rejects uppercase input",
+            ]
+        ),
+    ];
 }

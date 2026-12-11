@@ -11,7 +11,7 @@ Short records of decisions, spikes and rejected agent changes. Newest last withi
 - **Banned APIs** via BannedApiAnalyzers 5.6.0 as a `GlobalPackageReference`, so every project (canaries included) gets it. Besides the clock properties, the unseeded `Random` constructor and `Random.Shared` are banned in all projects: every random choice must come from a logged seed.
 - **Core boundary canary is built through a project reference.** `lint/canaries/CoreBoundary` must compile so ArchUnitNET can inspect it, so the architecture test project references it. It is not in `CustodyLog.slnx` and nothing ships it. The banned-API canary is never part of any build except the one in `verify` that must fail, with RS0030 on exactly the lines marked `// RS0030` and one marked line per `BannedSymbols.txt` entry (catches a missing analyzer, a mistyped symbol ID, a dropped ban and a ban without a canary line).
 - **Proof scenarios are listed explicitly** in `proof/scenarios/ScenarioCatalog.cs` (no reflection), so adding a scenario is a change in the gate-guarded path.
-- **Gate guard covers more than the minimum list (addition).** Besides `.github/**`, `lint/rules/**`, `proof/scenarios/**`, `**/stryker-config.json`, `BannedSymbols.txt`, `.editorconfig` and `gates/**`, it also gates all of `lint/**` (rule tests and canaries), `sgconfig.yml`, `Directory.Build.props`, `mise.toml`, `scripts/verify.sh` and `scripts/canary-*`, since editing those can switch a gate off too. Renames count on both sides.
+- **Gate guard covers more than the minimum list (addition).** It gates the gates and the code that implements them; see "Gated paths" below. Renames count on both sides.
 - **`.editorconfig` lowers two `latest-all` rules:** CA2007 everywhere (no SynchronizationContext in console, ASP.NET Core or test hosts); CA5394 in `tests/` and `proof/` only (seeded `Random` is required for reproducible runs).
 
 ### ADR: Length-prefixed binary encoding for the entry hash
@@ -52,9 +52,66 @@ Short records of decisions, spikes and rejected agent changes. Newest last withi
 - Aspire 17.0.1 pulls `Microsoft.Bcl.Cryptography` 10.0.15 (NU1903 with warnings as errors); pin 10.0.16 centrally.
 - Pinned images: Service Bus emulator `mcr.microsoft.com/azure-messaging/servicebus-emulator:2.0.1@sha256:5a96d893b245031740f7d46e0fe5ff282d24b78c4b7d761dd57590f3f010a9b3`; SQL Server `mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff`.
 
-### gate-guard startup failure
-- The first gate-guard versions ended in `startup_failure` on every `pull_request_target` event, while the same job ran normally under `pull_request`. The cause was not found. The workflow now uses the shape that runs in sibling repos (empty top-level permissions, job-level `pull-requests: read`, labels read through the API at run time) with this repo's path list.
-- The negative case (gated path, no label, exit 1) was shown once under `pull_request` on a throwaway PR. CI does not run deliberate failing gate PRs.
+### Gated paths
+`gate-guard` (`.github/workflows/gate-guard.yml`) fails a PR that changes any of these paths without the `gate-change` label. Matching is case-insensitive; "any depth" means the file name matches in every directory. Both sides of a rename count. `scripts/test-gate-guard.sh` (in `verify`) runs the workflow's own script against this list with a stub `gh`.
+
+| Path | Reason |
+|---|---|
+| `.github/**` | Workflows, including CI and gate-guard itself. |
+| `gates/**` | Reserved for gate definitions. |
+| `lint/**` | ast-grep rules, rule tests, snapshots and all canaries (ArchUnitNET, banned API, proof, scan). |
+| `sgconfig.yml` | Points ast-grep at the rules and rule tests. |
+| `proof/**` | Runner (summary writing, fail-closed logic), scenarios, catalog, inventory and helpers. |
+| `scripts/**` | `verify`, proof entry points, proof selection, canary and gate tests. |
+| `tests/CustodyLog.Architecture.Tests/**` | ArchUnitNET core boundary rules and their canary tests. |
+| `mise.toml`, `.mise.toml`, `mise.*.toml`, `mise/**`, `.mise/**`, `.tool-versions` | Tool versions and the `verify`/`proof` task definitions. |
+| `.config/**` | Local .NET tools (`dotnet-tools.json`: CSharpier, Stryker) and other tool config. |
+| `global.json` (any depth) | SDK version and the test runner. |
+| `Directory.Build.props`, `Directory.Build.targets`, `Directory.Build.rsp`, `Directory.Solution.props/.targets` (any depth) | Warnings as errors, analysis level, banned-symbol wiring; can disable analyzers for a subtree. |
+| `.editorconfig` (any depth) | Analyzer severities and formatting. |
+| `*.sln`, `*.slnx`, `*.slnf` (any depth) | Which projects are built and tested. |
+| `nuget.config` (any depth) | Package sources and source mapping. |
+| `.gitleaks.toml`, `.gitleaksignore` (any depth) | Secret-scan rules and allowlist. |
+| `.csharpierignore`, `.csharpierrc*` (any depth) | Can exclude files from the format check. |
+| `stryker-config.json` (any depth) | Mutation testing thresholds. |
+| `BannedSymbols.txt` (any depth) | Banned APIs. |
+
+Not gated: `Directory.Packages.props` and lockfiles (version bumps need no gate review; removing the analyzer `GlobalPackageReference` fails the banned-API canary), product code, product tests other than the architecture tests, docs.
+
+### gate-guard runs on pull_request_target through a repo Actions policy
+- The first gate-guard versions ended in `startup_failure` on every `pull_request_target` event. Cause: GitHub's default Actions event policy blocks `pull_request_target` on public repos. A repo Actions policy ("gate-guard may run on pull_request_target": `restrict_action_events`, `allowed_events: [pull_request_target]`, workflow path include `.github/workflows/gate-guard.yml`, enforcement active) allows it for that one file.
+- Never rename or move `gate-guard.yml`. If it ever moves, the policy path must change with it (`gh api repos/kristofsbe/custody-log/actions/policies`).
+- Labels are read through the API at run time, not from the event payload, because the "opened" and "labeled" runs can race.
+- The guard fails closed when the PR files API lists fewer files than the PR changed (the API stops at 3000) or when the path match itself errors.
+- The negative case (gated path, no label, exit 1) is tested locally by `scripts/test-gate-guard.sh`. CI never runs deliberate failing gate PRs.
+
+### ADR: PR proof selection never selects nothing
+- **Decision:** on PRs, `scripts/proof-select.sh <base-sha>` picks the scenarios from `git diff --name-status -M <base>...HEAD` (both sides of renames, deletions included). Each catalog entry declares the path prefixes it covers; `SelectsAll` prefixes (`core/`, `adapters/`, `app/`, `proof/runner/`, the catalog and inventory) select all; a path that maps to nothing and is not in `SelectsNone` is ambiguous and selects all; only when every changed path is in `SelectsNone` (docs, lint, core and architecture tests, top-level docs) does it select `smoke`, and it prints that. Push to main runs `all`.
+- **Removed scenarios:** `proof/scenarios/inventory.txt` lists every scenario; `verify` checks it equals the runner catalog. Selection fails when a name in the base inventory is missing at HEAD, unless the PR has the `gate-change` label (CI passes it as `GATE_CHANGE` from the event; `ci.yml` also runs on `labeled`/`unlabeled` so adding the label re-runs it).
+- **Why:** the old fixed `smoke` on PRs let a PR break any other scenario without running it, and an empty selection would pass silently.
+
+### ADR: The proof fails closed
+- **Decision:** `scripts/proof.sh` deletes the output directory of each selected scenario and seed, passes a fresh random run id, and after the run accepts only a `summary.json` with that run id, the same sha, scenario and seed, `completed: true`, `passed: true` and every assertion name the catalog declares for the scenario, all passed. The runner writes the summary atomically (temp file + rename) twice: `completed: false` before the scenario starts, `completed: true` after cleanup finished. It fails a run that records an undeclared assertion or misses a declared one. A failing, malformed or empty catalog fails discovery.
+- **Why:** a runner that exits 0 early, crashes before writing, leaves an older passing file, or an asciinema wrapper that swallows the exit code would otherwise look green.
+- **Tests:** `scripts/test-proof.sh` (in `verify`) drives `proof.sh` with a fake runner and fake asciinema (early exit, crash, stale and foreign summaries, wrong sha/seed/scenario, missing assertions, bad catalog) and with the real runner built in the `ProofCanaries` configuration, which adds the known-bad scenarios in `lint/canaries/Proof` (exit early, crash, throw, return after the first check, undeclared check, cleanup that throws) plus a passing control.
+
+### ADR: Scenario cleanup errors fail the run
+- `ScenarioContext.RegisterCleanup` takes `IAsyncDisposable` or `Func<ValueTask>`; cleanups run last registered first after the scenario, also when it throws. Each exception becomes a failed assertion named `cleanup`. Scripts never put `|| true` on teardown commands; `verify` greps for it.
+
+### ADR: Core may only import System and CustodyLog.Core
+- **ast-grep rule 001 is an allowlist.** Inside `core/**`, every `using` directive (plain, `global`, `static`, alias, `global using static`, alias to a generic or tuple) may contain only `System`, `System.*`, `CustodyLog.Core`, `CustodyLog.Core.*`, predefined type keywords and type punctuation. Tuple aliases with element names are rejected (use a record).
+- **ArchUnitNET** adds an allowlist rule (core types depend only on `System*` and `CustodyLog.Core*`, written as "no dependency outside" because `OnlyDependOnTypesThat` ignores types outside the loaded assemblies) next to the deny list, which stays for its clearer messages. A file-system rule bans `File`, `FileInfo`, `Directory`, `DirectoryInfo`, `FileSystemInfo`, `FileStream`, `FileStreamOptions`, `FileSystemWatcher`, `DriveInfo`, `Path` and `RandomAccess`, plus `StreamReader`/`StreamWriter` constructors that take a path; `MemoryStream` and readers over streams stay allowed. Every rule has canary types in `lint/canaries/CoreBoundary`.
+- **`scripts/check-structure.sh`** fails when an evaluated `core/**/*.csproj` has a `PackageReference` other than the analyzer from `GlobalPackageReference`, a `FrameworkReference` other than `Microsoft.NETCore.App`, any `Reference`/`PackageDownload`, or a `ProjectReference` outside `core/`. It also requires the core, core test and architecture test projects in `CustodyLog.slnx`.
+- **Scan canaries:** `ast-grep test` ignores a rule's `files:` globs. `scripts/canary-ast-grep-scan.sh` copies `lint/canaries/scan/<rule-id>/` (laid out like the repo) into a temp root with the real rules and requires `ast-grep scan` to report that rule on each fixture; a rule without a fixture fails. The repo scan passes tracked files explicitly, so an `.ignore` or `.gitignore` file cannot hide code from it.
+- Canary types are named after what they do (`UsesOrm`, `UsesCloudMessaging`, `UsesWebFramework`, `UsesDatabaseClient`), not after products.
+
+### ADR: Contract checks in verify
+- `verify` runs `python3 -I contracts/reference/ledger_ref.py --check` and Redocly CLI 2.90.0 (`npm:@redocly/cli`, with Node 24.24.0, both pinned in mise; telemetry off) on `contracts/openapi.yaml` with `contracts/redocly.yaml`. jq 1.8.2 is pinned in mise too (proof scripts and gate tests).
+
+### Parked (no work yet)
+- PARK: the `gate-change` label carries forward to later pushes, and gate-guard runs are not serialised; the orchestrator reviews gate-change PRs after merge.
+- PARK: reference implementation input-type validation, and `seq` range versus int64.
+- PARK: leading zeros in `--seed` (`--seed 007` writes to a different directory than proof.sh checks, so it fails closed).
 
 ## Spikes
 

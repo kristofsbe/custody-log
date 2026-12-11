@@ -2,103 +2,133 @@ using System.Globalization;
 using CustodyLog.Proof;
 
 // Usage:
-//   CustodyLog.Proof list
-//   CustodyLog.Proof run <scenario|all> --seed N --sha SHA --out-root DIR
+//   CustodyLog.Proof list       scenario names, one per line
+//   CustodyLog.Proof catalog    scenarios with covered paths and expected assertions (JSON)
+//   CustodyLog.Proof run <scenario> --seed N --sha SHA --out-root DIR --run-id ID
 //       [--dirty] [--recording FILE] [--note TEXT]...
-// Exit codes: 0 all assertions passed, 1 an assertion failed, 2 usage error.
+// Exit codes: 0 all assertions passed, 1 the run failed, 2 usage or catalog error.
+// scripts/proof.sh is the entry point; it also checks the summary this writes (fail closed).
 
-var scenarios = ScenarioCatalog.All.OrderBy(s => s.Name, StringComparer.Ordinal).ToList();
-
-if (args is ["list"])
+var problems = Catalog.Problems();
+if (problems.Count > 0)
 {
-    foreach (var s in scenarios)
+    foreach (var problem in problems)
     {
-        Console.WriteLine(s.Name);
+        await Console.Error.WriteLineAsync($"catalog: {problem}");
     }
-    return 0;
+    return 2;
+}
+
+switch (args)
+{
+    case ["list"]:
+        foreach (var entry in Catalog.Entries)
+        {
+            Console.WriteLine(entry.Name);
+        }
+        return 0;
+    case ["catalog"]:
+        Console.WriteLine(Catalog.ToJson());
+        return 0;
 }
 
 if (args is not ["run", var target, .. var options] || !Options.TryParse(options, out var opts))
 {
     await Console.Error.WriteLineAsync(
-        "usage: CustodyLog.Proof run <scenario|all> --seed N --sha SHA --out-root DIR [--dirty] [--recording FILE] [--note TEXT]"
+        "usage: CustodyLog.Proof run <scenario> --seed N --sha SHA --out-root DIR --run-id ID [--dirty] [--recording FILE] [--note TEXT]"
     );
     return 2;
 }
 
-var selected = target == "all" ? scenarios : scenarios.Where(s => s.Name == target).ToList();
-if (selected.Count == 0)
+var selected = Catalog.Entries.SingleOrDefault(e => e.Name == target);
+if (selected is null)
 {
     await Console.Error.WriteLineAsync(
-        $"unknown scenario '{target}'; known: {string.Join(", ", scenarios.Select(s => s.Name))}"
+        $"unknown scenario '{target}'; known: {string.Join(", ", Catalog.Entries.Select(e => e.Name))}"
     );
     return 2;
 }
 
 var time = TimeProvider.System;
-var allPassed = true;
-foreach (var scenario in selected)
-{
-    var context = new ScenarioContext(opts.Seed);
-    var startedAt = time.GetUtcNow();
-    var start = time.GetTimestamp();
-    try
-    {
-        await scenario.RunAsync(context, CancellationToken.None);
-    }
-#pragma warning disable CA1031 // The runner records any scenario crash as a failed assertion.
-    catch (Exception ex)
-#pragma warning restore CA1031
-    {
-        context.Check("scenario completed without exception", false, ex.ToString());
-    }
+var dir = Path.Combine(
+    opts.OutRoot,
+    opts.Sha,
+    selected.Name,
+    opts.Seed.ToString(CultureInfo.InvariantCulture)
+);
+Directory.CreateDirectory(dir);
+var file = Path.Combine(dir, "summary.json");
+var startedAt = time.GetUtcNow();
+var start = time.GetTimestamp();
 
-    var passed = context.Assertions.Count > 0 && context.Assertions.All(a => a.Passed);
-    var notes = opts.Notes.ToList();
-    if (context.Assertions.Count == 0)
-    {
-        notes.Add("scenario recorded no assertions; treated as failed");
-    }
-
-    var summary = new Summary(
+Summary Snapshot(IReadOnlyList<AssertionOutcome> assertions, bool completed, bool passed) =>
+    new(
+        RunId: opts.RunId,
         Sha: opts.Sha,
         Dirty: opts.Dirty,
-        Scenario: scenario.Name,
+        Scenario: selected.Name,
         Seed: opts.Seed,
         StartedAt: startedAt,
         DurationMs: (long)time.GetElapsedTime(start).TotalMilliseconds,
         ImageDigests: new Dictionary<string, string>(),
-        Assertions: context.Assertions,
+        Assertions: assertions,
         Recording: opts.Recording,
-        Notes: notes,
+        Notes: opts.Notes,
+        Completed: completed,
         Passed: passed
     );
 
-    var dir = Path.Combine(
-        opts.OutRoot,
-        opts.Sha,
-        scenario.Name,
-        opts.Seed.ToString(CultureInfo.InvariantCulture)
-    );
-    Directory.CreateDirectory(dir);
-    var file = Path.Combine(dir, "summary.json");
-    await File.WriteAllTextAsync(file, summary.ToJson());
+// Written first: a run that stops early (exit, crash, kill) leaves completed=false, never a pass.
+await Snapshot([], completed: false, passed: false).WriteAtomicAsync(file);
 
-    Console.WriteLine($"{scenario.Name} seed={opts.Seed}: {(passed ? "PASS" : "FAIL")}");
-    foreach (var a in context.Assertions)
-    {
-        Console.WriteLine($"  [{(a.Passed ? "pass" : "FAIL")}] {a.Name}: {a.Detail}");
-    }
-    Console.WriteLine($"  summary: {file}");
-    allPassed &= passed;
+var context = new ScenarioContext(opts.Seed);
+try
+{
+    await selected.Scenario.RunAsync(context, CancellationToken.None);
+}
+#pragma warning disable CA1031 // The runner records any scenario crash as a failed assertion.
+catch (Exception ex)
+#pragma warning restore CA1031
+{
+    context.Check(ScenarioContext.CrashAssertion, false, ex.ToString());
 }
 
-return allPassed ? 0 : 1;
+await context.RunCleanupAsync();
+
+var recorded = context.Assertions.Select(a => a.Name).ToHashSet(StringComparer.Ordinal);
+var missing = selected.Assertions.Where(n => !recorded.Contains(n)).ToList();
+var undeclared = recorded
+    .Where(n => !selected.Assertions.Contains(n) && !ScenarioContext.RunnerAssertions.Contains(n))
+    .Order(StringComparer.Ordinal)
+    .ToList();
+if (missing.Count > 0 || undeclared.Count > 0)
+{
+    context.Check(
+        ScenarioContext.CatalogAssertion,
+        false,
+        $"missing: [{string.Join(", ", missing)}]; undeclared: [{string.Join(", ", undeclared)}]"
+    );
+}
+
+var passed = context.Assertions.Count > 0 && context.Assertions.All(a => a.Passed);
+
+// completed=true only now, after cleanup finished.
+await Snapshot([.. context.Assertions], completed: true, passed).WriteAtomicAsync(file);
+
+Console.WriteLine($"{selected.Name} seed={opts.Seed}: {(passed ? "PASS" : "FAIL")}");
+foreach (var a in context.Assertions)
+{
+    Console.WriteLine($"  [{(a.Passed ? "pass" : "FAIL")}] {a.Name}: {a.Detail}");
+}
+Console.WriteLine($"  summary: {file}");
+
+return passed ? 0 : 1;
 
 internal sealed record Options(
     int Seed,
     string Sha,
     string OutRoot,
+    string RunId,
     bool Dirty,
     string? Recording,
     IReadOnlyList<string> Notes
@@ -109,10 +139,11 @@ internal sealed record Options(
         int? seed = null;
         string? sha = null;
         string? outRoot = null;
+        string? runId = null;
         string? recording = null;
         var dirty = false;
         var notes = new List<string>();
-        options = new Options(0, "", "", false, null, []);
+        options = new Options(0, "", "", "", false, null, []);
 
         for (var i = 0; i < args.Count; i++)
         {
@@ -132,6 +163,9 @@ internal sealed record Options(
                 case "--out-root":
                     outRoot = Next();
                     break;
+                case "--run-id":
+                    runId = Next();
+                    break;
                 case "--recording":
                     recording = Next();
                     break;
@@ -149,12 +183,17 @@ internal sealed record Options(
             }
         }
 
-        if (seed is null || string.IsNullOrEmpty(sha) || string.IsNullOrEmpty(outRoot))
+        if (
+            seed is null
+            || string.IsNullOrEmpty(sha)
+            || string.IsNullOrEmpty(outRoot)
+            || string.IsNullOrEmpty(runId)
+        )
         {
             return false;
         }
 
-        options = new Options(seed.Value, sha, outRoot, dirty, recording, notes);
+        options = new Options(seed.Value, sha, outRoot, runId, dirty, recording, notes);
         return true;
     }
 }
