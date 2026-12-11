@@ -16,8 +16,9 @@ public sealed record PendingExpiry(Guid HandoverId, DateTimeOffset DueAt, int At
 public sealed record OverdueExpiry(Guid HandoverId, DateTimeOffset ExpiresAt, int RecoveryAttempts);
 
 /// <summary>
-/// Reads and marks the expiry outbox for the dispatcher. Rows are written by the request transaction; this
-/// class only reads them and sets <c>dispatched_at</c> / <c>attempts</c> (the app role has no DELETE).
+/// Reads and marks the expiry outbox for the dispatcher and the recovery pass. Rows are written by the request
+/// transaction; this class only reads them and sets <c>dispatched_at</c>, <c>attempts</c>, <c>recovery_attempts</c>
+/// and <c>next_recovery_at</c> (the app role has no DELETE).
 /// </summary>
 public sealed class ExpiryOutboxStore(CustodyDbContext db)
 {
