@@ -14,7 +14,10 @@ mapfile -t inventory < <(sed -E 's/#.*//; s/[[:space:]]+//g; /^$/d' proof/scenar
 # The fake runner's catalog: every inventory scenario expects assertions "a" and "b".
 jq -n --args '{selectsAll: [], selectsNone: [], scenarios: [$ARGS.positional[] | {name: ., covers: ["x/"],
   assertions: ["a", "b"]}]}' "${inventory[@]}" >"$tmp/catalog.json"
-printf '#!/usr/bin/env bash\n[ "$1" = catalog ] && cat %q\n' "$tmp/catalog.json" >"$tmp/fake-runner.sh"
+cat >"$tmp/fake-runner.sh" <<FAKE
+#!/usr/bin/env bash
+[ "\$1" = catalog ] && cat "$tmp/catalog.json"
+FAKE
 
 # summary <scenario>: the path of its seed-1 summary.json.
 summary() { echo "$tmp/out/$sha/$1/1/summary.json"; }
@@ -116,11 +119,20 @@ expect fail "holds 2 JSON documents" "two concatenated summaries"
 
 setup
 edit "${inventory[0]}" '[.]'
-expect fail "is an array, not one JSON object" "summary as a JSON array"
+expect fail "is a JSON array, not one JSON object" "summary as a JSON array"
 
 setup
-edit "${inventory[0]}" '.scenario = "unknown"'
-expect fail "not in the runner catalog" "scenario not in the catalog"
+edit "${inventory[0]}" '.scenario = "other"'
+expect fail "scenario other is not ${inventory[0]}" "summary in the folder of another scenario"
+
+setup
+edit "${inventory[0]}" '.seed = 2'
+expect fail "seed 2 is not 1" "summary in the folder of another seed"
+
+setup
+mkdir -p "$tmp/out/$sha/unknown/1"
+jq '.scenario = "unknown"' "$(summary "${inventory[0]}")" >"$tmp/out/$sha/unknown/1/summary.json"
+expect fail "scenario unknown is not in the runner catalog" "scenario not in the catalog"
 
 setup
 expect pass - "release proof" --release

@@ -3,7 +3,9 @@
 # The mutation gate. Reads a Stryker JSON report (default: the newest core/StrykerOutput/*/reports/
 # mutation-report.json) and gates/critical-mutants.json, and fails (exit 1) when:
 #   - a critical mutant is not in the report (code moved or renamed: update gates/critical-mutants.json);
-#   - a critical mutant has any status other than Killed or Timeout (survived, no coverage, ignored, ...);
+#   - a critical mutant with "sites": N is found at fewer than N distinct locations (default 1);
+#   - a matched mutant has any status other than Killed, exactly (Timeout, Survived, NoCoverage,
+#     CompileError, Ignored, ... all fail: a critical mutant must be killed by an assertion);
 #   - the mutation score is below the floor.
 # A critical mutant is matched on file (path suffix), Stryker mutator name, the original code (cut from the
 # report's source at the mutant's location) and the replacement, whitespace collapsed; never on line numbers.
@@ -30,7 +32,8 @@ for f in "$report" "$gate"; do
   }
 done
 
-# One line per critical mutant: "<id>\t<status list or MISSING>\t<description>", then a score line.
+# One line per critical mutant: "<id>\t<sites found>\t<sites named>\t<status list>\t<description>",
+# then a score line.
 result=$(jq -r --slurpfile gate "$gate" '
   def norm: gsub("\\s+"; " ") | ltrimstr(" ") | rtrimstr(" ");
   # The source text between two 1-based (line, column) positions; the end column is exclusive.
@@ -46,11 +49,11 @@ result=$(jq -r --slurpfile gate "$gate" '
   [.files | to_entries[] | .key as $file | .value.source as $src
    | .value.mutants[]
    | {file: $file, mutator: .mutatorName, status: .status,
-      original: (cut($src; .location) | norm), replacement: (.replacement | norm)}] as $mutants
+      location: .location, original: (cut($src; .location) | norm), replacement: (.replacement | norm)}] as $mutants
   | ($gate[0].mutants[] as $c
      | [$mutants[] | select((.file | endswith("/" + $c.file)) and .mutator == $c.mutator
                             and .original == ($c.original | norm) and .replacement == ($c.replacement | norm))]
-     | "\($c.id)\t\(if length == 0 then "MISSING" else (map(.status) | join(",")) end)\t\($c.file) \($c.method): \($c.original) -> \($c.replacement) [\($c.mutator)]"),
+     | "\($c.id)\t\(map([.file, .location]) | unique | length)\t\($c.sites // 1)\t\(if length == 0 then "-" else (map(.status) | join(",")) end)\t\($c.file) \($c.method): \($c.original) -> \($c.replacement) [\($c.mutator)]"),
     ([$mutants[] | .status] as $s
      | ($s | map(select(. == "Killed" or . == "Timeout")) | length) as $detected
      | ($s | map(select(. == "Survived" or . == "NoCoverage")) | length) as $undetected
@@ -61,12 +64,15 @@ result=$(jq -r --slurpfile gate "$gate" '
 }
 
 failures=0
-while IFS=$'\t' read -r id statuses description; do
+while IFS=$'\t' read -r id found sites statuses description; do
   [ "$id" != score ] || continue
-  if [ "$statuses" = MISSING ]; then
+  if [ "$found" -eq 0 ]; then
     echo "FAIL critical mutant $id not found in the report: $description"
     failures=$((failures + 1))
-  elif grep -qvxE 'Killed|Timeout' <<<"${statuses//,/$'\n'}"; then
+  elif [ "$found" -lt "$sites" ]; then
+    echo "FAIL critical mutant $id found at $found of $sites sites ($statuses): $description"
+    failures=$((failures + 1))
+  elif grep -qvxF Killed <<<"${statuses//,/$'\n'}"; then
     echo "FAIL critical mutant $id $statuses: $description"
     failures=$((failures + 1))
   else

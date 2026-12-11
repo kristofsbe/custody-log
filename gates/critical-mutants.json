@@ -21,6 +21,6 @@
     {"id": 18, "row": 13, "file": "Handovers/HandoverRules.cs", "method": "Resolve", "mutator": "Equality mutation", "original": "dbNow >= handover.ExpiresAt", "replacement": "dbNow > handover.ExpiresAt"},
     {"id": 19, "row": 14, "file": "Handovers/HandoverRules.cs", "method": "Expire", "mutator": "Equality mutation", "original": "dbNow < handover.ExpiresAt", "replacement": "dbNow <= handover.ExpiresAt"},
     {"id": 20, "row": 15, "file": "Handovers/HandoverRules.cs", "method": "IsEligible", "mutator": "Negate expression", "original": "SameId(caller.PersonId, handover.From)", "replacement": "!(SameId(caller.PersonId, handover.From))"},
-    {"id": 21, "row": 16, "file": "Handovers/HandoverRules.cs", "method": "Resolve (and the same check in Expire)", "mutator": "Equality mutation", "original": "handover.Status != HandoverStatus.Pending", "replacement": "handover.Status == HandoverStatus.Pending"}
+    {"id": 21, "row": 16, "file": "Handovers/HandoverRules.cs", "method": "Resolve (and the same check in Expire)", "mutator": "Equality mutation", "original": "handover.Status != HandoverStatus.Pending", "replacement": "handover.Status == HandoverStatus.Pending", "sites": 2}
   ]
 }

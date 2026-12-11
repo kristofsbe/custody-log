@@ -2,8 +2,8 @@
 # mise run proof <scenario...|all> --seed N
 # Writes proof/out/<git-sha>/<scenario>/<seed>/summary.json (+ cast.cast when asciinema is on PATH).
 #
-# Fails closed. A run passes only when, after it, summary.json exists, was written by this run (fresh
-# random run id), names this sha, scenario and seed, says "completed": true and "passed": true, and
+# Fails closed. A run passes only when, after it, summary.json exists, holds exactly one JSON object,
+# was written by this run (fresh random run id), names this sha, scenario and seed, says "completed": true and "passed": true, and
 # holds every assertion the catalog declares for the scenario, all passed. A runner that exits 0
 # early, crashes before writing, leaves a stale file, or an exit code lost by asciinema all fail.
 # Exit code: 0 every run passed, 1 a run failed (or discovery failed), 2 usage error.
@@ -78,11 +78,31 @@ if [ "${PROOF_RECORD:-auto}" != 0 ] && command -v asciinema >/dev/null 2>&1; the
 
 # Prints one reason per line and returns 1 when the summary does not prove a fresh, complete pass.
 check_summary() {
-  local file=$1 scenario=$2 run_id=$3 expected reasons
+  local file=$1 scenario=$2 run_id=$3 expected reasons docs
   if [ ! -f "$file" ]; then
     echo "no summary.json (runner exited early or crashed before writing it)"
     return 1
   fi
+  # Exactly one JSON document, an object: an empty file or extra documents never count as a summary.
+  if ! docs=$(jq -rs 'map(type) | join(" ")' "$file" 2>/dev/null); then
+    echo "summary.json is not valid JSON"
+    return 1
+  fi
+  case $docs in
+    object) ;;
+    "")
+      echo "summary.json is empty (no JSON document)"
+      return 1
+      ;;
+    *" "*)
+      echo "summary.json holds $(wc -w <<<"$docs") JSON documents, not one"
+      return 1
+      ;;
+    *)
+      echo "summary.json is a JSON $docs, not one JSON object"
+      return 1
+      ;;
+  esac
   expected=$(jq -c --arg s "$scenario" '[.scenarios[] | select(.name == $s) | .assertions[]]' <<<"$catalog")
   if [ "$expected" = "[]" ]; then
     echo "catalog declares no assertions for $scenario"
@@ -96,9 +116,12 @@ check_summary() {
       (if .seed != ($seed | tonumber) then "seed \(.seed) is not \($seed)" else empty end),
       (if .completed != true then "completed is not true (runner stopped before cleanup finished)" else empty end),
       (if .passed != true then "passed is not true" else empty end),
-      (if ((.assertions // []) | length) == 0 then "no assertions recorded" else empty end),
-      ((.assertions // [])[] | select(.passed != true) | "assertion failed: \(.name)"),
-      (($expected - [(.assertions // [])[].name])[] | "expected assertion missing: \(.)")
+      (.assertions | if type != "array" then "assertions is not a list"
+        elif length == 0 then "no assertions recorded"
+        else
+          (.[] | select(type != "object" or .passed != true) | "assertion failed: \(.name? // .)"),
+          (($expected - [.[] | objects | .name])[] | "expected assertion missing: \(.)")
+        end)
     ' "$file"); then
     echo "summary.json is not valid JSON"
     return 1

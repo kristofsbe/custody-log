@@ -33,7 +33,7 @@ description = "Run proof scenarios: mise run proof <scenario...|all> --seed N"
 run = "bash scripts/proof.sh"
 
 [tasks."proof:pack"]
-description = "Zip proof/out/<sha> (summaries, casts, trace), TRX test reports and the Stryker report: mise run proof:pack [--run-tests] [--name NAME]"
+description = "Zip proof/out/<sha> (summaries, casts, trace), TRX test reports and the Stryker report: mise run proof:pack [--run-tests] [--release] [--name NAME]"
 run = "bash scripts/proof-pack.sh"
 
 [tasks."test:integration"]
