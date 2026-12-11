@@ -44,7 +44,7 @@ Short records of decisions, spikes and rejected agent changes. Newest last withi
 - Decline follows the same `request-overdue` rule as accept.
 - A pending request blocks a new request for the item until it is resolved, also after `expiresAt` and before the expiry worker runs.
 - Person and unit ids match `^[A-Za-z0-9][A-Za-z0-9._@-]{0,127}$`; `:` is reserved for system actors such as `system:expiry`.
-- The verifier reports the first chain finding only, then every invalid checkpoint, the lowest mismatching checkpoint and the unanchored range. `unanchored` alone exits 0.
+- Verifier output order and anchoring: see "ADR: Verifier anchoring" below and docs/ledger-encoding.md section 9 (superseded the earlier one-line rule).
 
 ### ADR: Aspire 17 AppHost format and images (from spike 4)
 - The plan named `Aspire.AppHost.Sdk` 17; the 17.0.1 templates no longer use it. The AppHost is a `Microsoft.NET.Sdk` project with `Aspire.Hosting.AppHost` 17.0.1 and `aspire.config.json`; projects are added with `AddDotnetProject(name, path)` from `Aspire.Hosting.Dotnet`.
