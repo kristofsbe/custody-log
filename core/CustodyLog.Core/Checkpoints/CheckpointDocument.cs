@@ -116,6 +116,12 @@ public static class CheckpointDocument
             reason = "not valid JSON: " + ex.Message;
             return false;
         }
+        catch (ArgumentException ex)
+        {
+            // The text is not well-formed UTF-16 (a lone surrogate), so it is not JSON text either.
+            reason = "not valid JSON: " + ex.Message;
+            return false;
+        }
 
         using (document)
         {
@@ -208,10 +214,25 @@ public static class CheckpointDocument
         [NotNullWhen(true)] out string? value
     )
     {
-        value =
-            root.TryGetProperty(name, out var element) && element.ValueKind == JsonValueKind.String
-                ? element.GetString()
-                : null;
+        value = null;
+        if (
+            !root.TryGetProperty(name, out var element)
+            || element.ValueKind != JsonValueKind.String
+        )
+        {
+            return false;
+        }
+
+        try
+        {
+            value = element.GetString();
+        }
+        catch (InvalidOperationException)
+        {
+            // An escaped lone surrogate (for example "\ud800") has no string value: not a valid member.
+            return false;
+        }
+
         return value is not null;
     }
 

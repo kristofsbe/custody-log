@@ -488,7 +488,9 @@ public sealed class EdgeCaseTests
             var bad in new[]
             {
                 signature + "==",
-                Convert.ToBase64String(bytes).TrimEnd('='),
+                // Standard alphabet: '+' and '/' instead of '-' and '_' (the random signature may have neither).
+                "+" + signature[1..],
+                "/" + signature[1..],
                 signature[..^2],
                 signature + "AA",
                 lastBits,
