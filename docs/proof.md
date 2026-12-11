@@ -1,32 +1,76 @@
-<!-- draft: needs Gemini pass -->
-
 # Proof summary
 
-Every number below comes from CI on GitHub-hosted runners. The full proof pack for a release is the asset `proof-pack-<tag>.zip` on its [release page](https://github.com/kristofsbe/custody-log/releases); v0.1.0: [proof-pack-v0.1.0.zip](https://github.com/kristofsbe/custody-log/releases/download/v0.1.0/proof-pack-v0.1.0.zip).
+Every number on this page comes from the CI-built `v0.1.0` proof pack (commit `9c41cca`), attached to the [v0.1.0 release](https://github.com/kristofsbe/custody-log/releases/tag/v0.1.0) as [`proof-pack-v0.1.0.zip`](https://github.com/kristofsbe/custody-log/releases/download/v0.1.0/proof-pack-v0.1.0.zip).
+
+## How verification works
+
+The proof runner (`scripts/proof.sh`) fails closed. Before running a scenario, it deletes any previous output for that commit SHA, scenario, and seed, then passes a fresh random run ID. A run passes only if `summary.json` exists after teardown and matches the run ID, commit SHA, scenario name, seed, `completed: true`, `passed: true`, and every assertion declared in `proof/scenarios/ScenarioCatalog.cs`. Cleanup exceptions are recorded as failed assertions.
+
+Inside `proof-pack-v0.1.0.zip`:
+
+- `index.json` — top-level pass/fail summary, assertion counts, container image digests, test totals, and mutation totals.
+- `<sha>/<scenario>/1/` — `summary.json`, terminal recording (`cast.cast`), container logs (`containers.log` for container scenarios), and `trace.json` (for `trace`).
+- `<sha>/tests/{unit,integration}/` — xUnit v3 TRX reports per test project.
+- `<sha>/mutation/` — Stryker.NET JSON, HTML, and Markdown mutation reports for `core/`.
 
 ## Proof scenarios
 
-Each scenario starts SQL Server, the Service Bus emulator and Azurite (pinned by digest) with unique names and ports, drives the public interface (HTTP API and the `custody` CLI), checks an independent oracle, and writes `summary.json` plus a terminal recording. A run counts only with a fresh summary from that run that lists every expected assertion.
+Each container scenario starts isolated instances of SQL Server 2022 CU28, the Azure Service Bus emulator 2.0.1, and Azurite 3.38.0 (all pinned by digest) on unique ports and networks, runs the HTTP API, worker, and `custody` CLI through their public interfaces, and checks results against an independent oracle (plain SQL over a verifier connection or raw blob listing).
 
-| Scenario | What it shows | Oracle |
+| Scenario | What it proves | Independent oracle | v0.1.0 result |
+|---|---|---|---|
+| `double-accept` | 2 clerks and then 8 clerks accept the same handover at the same moment: 1 gets `200 OK`, the rest get `409 already-resolved`; the winner holds the item | Plain SQL count of `HandoverAccepted` rows; `custody verify` exits 0 | Passed (5/5 assertions) |
+| `tamper-edit` | The append-only trigger blocks an `sa` edit (error 51000); with the trigger disabled the edit succeeds, and `custody verify` reports `content-changed at seq N` and marks the checkpoint above it `unverifiable` (exit 1) | Checkpoint blobs listed from storage + spec section 9 expected lines | Passed (4/4 assertions) |
+| `tamper-rewrite` | `sa` deletes entries from a seeded seq onward and writes a contiguous, correctly linked replacement chain; `custody verify` reports `checkpoint-mismatch at seq M` and the unanchored range (exit 1) | Plain SQL continuity/link check + checkpoint blobs + spec section 9 expected lines | Passed (3/3 assertions) |
+| `expiry` | An unaccepted handover expires at or after its 30 s contract minimum via a scheduled message (`HandoverExpired` by `system:expiry`), leaving custody with the sender; an accepted handover's scheduled message is a no-op | Plain SQL ledger query, empty broker queue check, `custody verify` exits 0 | Passed (4/4 assertions) |
+| `trace` | One accept request produces a single OpenTelemetry trace linking the caller, API server span (`POST /handovers/{handoverId:guid}/accept`), `handover.accept`, and SQL client spans, exported to `trace.json` | Span tree and attribute assertions (9 spans written in v0.1.0) | Passed (5/5 assertions) |
+| `smoke` | Core reproduces reference encoding bytes, the 10-entry golden chain head hash, intact verification with unanchored tail, and seeded actor-edit detection | `contracts/ledger-vectors.json` (from the Python reference) | Passed (4/4 assertions) |
+
+Pinned container digests recorded in `index.json` for `v0.1.0`:
+
+- Database: `mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff`
+- Broker: `mcr.microsoft.com/azure-messaging/servicebus-emulator:2.0.1@sha256:5a96d893b245031740f7d46e0fe5ff282d24b78c4b7d761dd57590f3f010a9b3`
+- Blob store: `mcr.microsoft.com/azure-storage/azurite:3.38.0@sha256:c26024d62bf4a5b88a40968afd217234c00e1fc9a4790dc6105d1ca7979f6eec`
+
+## Automated test suites
+
+All counts below match the TRX reports inside `proof-pack-v0.1.0.zip`.
+
+| Suite | Passed / Total | Coverage |
 |---|---|---|
-| `double-accept` | 2 and then 8 clerks accept the same handover at once: one `200`, the rest `409 already-resolved` | plain SQL count of `HandoverAccepted`; `custody verify` ok |
-| `tamper-edit` | the trigger blocks an `sa` edit; with the trigger disabled the edit goes through and `custody verify` reports `content-changed at seq N` and the checkpoint above it as unverifiable (exit 1) | checkpoint blobs |
-| `tamper-rewrite` | `sa` deletes the tail and writes a correctly linked replacement chain; `custody verify` reports `checkpoint-mismatch at seq M` and the unanchored range (exit 1) | checkpoint blobs |
-| `expiry` | a handover nobody accepts expires after 30 s via a scheduled message; custody stays with the sender; an accepted handover's expiry changes nothing | ledger query |
-| `trace` | one accept request gives one OpenTelemetry trace (HTTP, `handover.accept`, SQL spans), exported as `trace.json` | span names |
-| `smoke` | the core encoder reproduces a reference vector | `contracts/ledger-vectors.json` |
+| `CustodyLog.Core.Tests` (unit & property) | 228 / 228 | Codec, canonical JSON, verifier, checkpoints, handover rules, reference vectors |
+| `CustodyLog.Adapters.Signing.Tests` (unit) | 30 / 30 | Shared signer contract suite against local ECDSA and fake managed-key signers |
+| `CustodyLog.Architecture.Tests` (unit) | 28 / 28 | Core dependency allowlist, file-system ban, and canary fixtures |
+| **Unit & property subtotal (`mise run verify`)** | **286 / 286** | Runs without Docker |
+| `CustodyLog.Adapters.Sql.Tests` (integration) | 57 / 57 | DB permissions, triggers, chain constraints, migrations, handovers, snapshot reads |
+| `CustodyLog.Cli.Tests` (integration) | 30 / 30 | `custody verify`, `checkpoint`, `keygen`; 10 end-to-end tamper cases and exit-2 error paths |
+| `CustodyLog.Api.Tests` (integration) | 20 / 20 | Concurrency, expiry, handover API rules, OpenAPI conformance, seeded chain property |
+| `CustodyLog.Worker.Tests` (integration) | 3 / 3 | Outbox dispatch, scheduled expiry consumer, checkpoint scheduler |
+| **Integration subtotal (`mise run test:integration`)** | **110 / 110** | Runs against real SQL Server, Service Bus emulator, and Azurite containers |
 
-## Tests
+**Notable test details:**
 
-| Suite | Count | Notes |
-|---|---|---|
-| Unit and property (`mise run verify`) | 286 | properties run 10,000 times per seed (1,000 for ECDSA), 2 fixed seeds + 1 logged random seed |
-| Integration (`mise run test:integration`) | 110 | real SQL Server, Service Bus emulator, Azurite |
-| Reference vectors | 15 entries, 10-entry chain, 15 verifier cases, 27 invalid decodes | produced by an independent Python implementation |
+- **Property testing (`CustodyLog.Core.Tests`):** Pure properties run 10,000 iterations per seed, adversarial multi-fault verifier properties run 5,000 per seed, and ECDSA checkpoint properties run 1,000 per seed, each across 2 fixed seeds (`1`, `20261211`) plus 1 logged random seed.
+- **High-contention concurrency (`ConcurrentAcceptTests`):** 16 distinct eligible unit members accept the same handover simultaneously across 5 seeded rounds on real SQL Server. Every round yields one `200 OK`, fifteen `409 already-resolved`, one `HandoverAccepted` ledger row, and the winning caller as holder.
+- **API sequence property (`ChainPropertyTests`):** 30 runs of 20 random API operations across callers (including case-differing identities) check that every accepted write appends one entry with the JWT `sub` as actor and keeps the ledger valid.
+- **Reference vectors (`contracts/ledger-vectors.json`):** Generated by the independent Python implementation (`contracts/reference/ledger_ref.py`) and verified in CI (`--check`). Contains 15 entry vectors, a 10-entry interleaved chain, 2 checkpoint vectors, 15 verifier cases (3 valid, 12 tamper), 27 invalid decode cases, 9 invalid encode cases, and 11 non-canonical payload JSON cases.
 
-Concurrency: 16 parallel accepts by eligible unit members, 5 seeded rounds: each round exactly one `200` and fifteen `409 already-resolved`, one `HandoverAccepted` entry, holder = winner.
+## Mutation testing
 
-## Mutation
+Stryker.NET 5.2.0 runs against `core/CustodyLog.Core` in the nightly and release workflows (`CUSTODY_PROPERTY_MAX_RUNS=300`, `CUSTODY_PROPERTY_SEED=42`).
 
-Stryker.NET 5.2.0 on `core/`: score 93.46 %. All 21 critical mutants in `gates/critical-mutants.json` are killed (for example the previous-hash comparison, the gap check, the payload key order, the overdue `>=` boundary and "sender is never eligible"). Accepted survivors and the reasons are listed in `gates/critical-mutants.md`.
+- **v0.1.0 score:** **93.79%** (843 killed, 3 timeouts, 56 survived, 0 no coverage; 846 detected of 902 valid mutants).
+- **Gate (`scripts/check-critical-mutants.sh`):** Fails if the score drops below **90%** or if any of the **21** critical mutant entries in [gates/critical-mutants.json](../gates/critical-mutants.json) is missing or survives. All 21 were killed in `v0.1.0` (covering gap detection, duplicate-seq checks, `prevHash` comparison, stored-vs-recomputed hash checks, checkpoint anchoring, field byte limits, UTF-8 key order, canonical JSON escaping, the overdue `>=` boundary, sender ineligibility, and the pending-status guard).
+- Accepted survivors and their reasons are documented in [gates/critical-mutants.md](../gates/critical-mutants.md).
+
+## Reproducing locally
+
+Requirements: Linux x86-64, Docker, and [mise](https://mise.jdx.dev).
+
+```bash
+mise install
+mise run verify
+mise run test:integration
+mise run proof all --seed 1
+mise run proof:pack --run-tests
+```
