@@ -17,20 +17,17 @@ public sealed class EdgeCaseTests
 
     [Fact]
     public void TimestampParseAcceptsOnlyCanonicalText() =>
-        Prop.ForAll(
-            Gen.Select(Gens.Time, Gen.Int[0, 26], Gen.Char[' ', '~']),
-            t =>
+        Prop.ForAll(Gen.Select(Gens.Time, Gen.Int[0, 26], Gen.Char[' ', '~']), t =>
+        {
+            var (time, index, replacement) = t;
+            var text = time.ToString().ToCharArray();
+            text[index] = replacement;
+            var corrupted = new string(text);
+            if (Timestamp.TryParse(corrupted, out var parsed))
             {
-                var (time, index, replacement) = t;
-                var text = time.ToString().ToCharArray();
-                text[index] = replacement;
-                var corrupted = new string(text);
-                if (Timestamp.TryParse(corrupted, out var parsed))
-                {
-                    Assert.Equal(corrupted, parsed.ToString());
-                }
+                Assert.Equal(corrupted, parsed.ToString());
             }
-        );
+        });
 
     [Theory]
     [InlineData("2026-03-14T09:20:00.000000Z", true)]
@@ -84,7 +81,8 @@ public sealed class EdgeCaseTests
         Assert.Equal(Timestamp.MaxMicros - 999_999, top.Micros);
         Assert.False(Timestamp.MinValue.TryAddSeconds(315_537_897_600, out _));
 
-        Assert.True(earlier < At && At <= At && At > earlier && At >= At && earlier != At);
+        var same = Timestamp.FromMicros(At.Micros);
+        Assert.True(earlier < At && At <= same && At > earlier && At >= same && earlier != At);
         Assert.False(At < earlier || earlier > At || At <= earlier || earlier >= At);
         Assert.Equal(-1, earlier.CompareTo(At));
         Assert.Equal(At.GetHashCode(), Timestamp.FromMicros(At.Micros).GetHashCode());
@@ -92,10 +90,24 @@ public sealed class EdgeCaseTests
         Assert.False(At.Equals((object)At.Micros));
         Assert.Equal(DateTimeKind.Utc, At.ToUtcDateTime().Kind);
         Assert.Equal(TimeSpan.Zero, At.ToDateTimeOffset().Offset);
-        Assert.Equal(Timestamp.FromMicros(-1), Timestamp.FromUtcDateTime(new DateTime(621_355_967_999_999_999, DateTimeKind.Utc)));
-        Assert.Equal(Timestamp.FromMicros(-1), Timestamp.FromUtcDateTime(new DateTime(621_355_967_999_999_990, DateTimeKind.Utc)));
-        Assert.Equal(Timestamp.FromMicros(-2), Timestamp.FromUtcDateTime(new DateTime(621_355_967_999_999_989, DateTimeKind.Utc)));
-        Assert.Equal(Timestamp.FromMicros(0), Timestamp.FromUtcDateTime(new DateTime(621_355_968_000_000_009, DateTimeKind.Unspecified)));
+        Assert.Equal(
+            Timestamp.FromMicros(-1),
+            Timestamp.FromUtcDateTime(new DateTime(621_355_967_999_999_999, DateTimeKind.Utc))
+        );
+        Assert.Equal(
+            Timestamp.FromMicros(-1),
+            Timestamp.FromUtcDateTime(new DateTime(621_355_967_999_999_990, DateTimeKind.Utc))
+        );
+        Assert.Equal(
+            Timestamp.FromMicros(-2),
+            Timestamp.FromUtcDateTime(new DateTime(621_355_967_999_999_989, DateTimeKind.Utc))
+        );
+        Assert.Equal(
+            Timestamp.FromMicros(0),
+            Timestamp.FromUtcDateTime(
+                new DateTime(621_355_968_000_000_009, DateTimeKind.Unspecified)
+            )
+        );
     }
 
     [Fact]
@@ -105,9 +117,9 @@ public sealed class EdgeCaseTests
         var hash = Hash32.FromBytes(bytes);
         Assert.Equal(bytes, hash.ToArray());
         Assert.Equal(Hex.Encode(bytes), hash.ToString());
-        Assert.False(Hash32.TryFromBytes(bytes[..31], out _));
+        Assert.False(Hash32.TryFromBytes(bytes.AsSpan(0, 31), out _));
         Assert.False(Hash32.TryFromBytes([.. bytes, 0], out _));
-        Assert.Throws<ArgumentException>(() => Hash32.FromBytes(bytes[..31]));
+        Assert.Throws<ArgumentException>(() => Hash32.FromBytes(bytes.AsSpan(0, 31)));
         Assert.Throws<ArgumentException>(() => hash.CopyTo(new byte[31]));
         var wide = new byte[33];
         hash.CopyTo(wide);
@@ -115,7 +127,9 @@ public sealed class EdgeCaseTests
         Assert.False(Hash32.TryParse(null, out _));
         Assert.False(Hash32.TryParse(hash.ToString()[..62], out _));
         Assert.False(Hash32.TryParse(hash + "00", out _));
-        Assert.True(hash == Hash32.FromBytes(bytes) && hash != default && !hash.Equals((object)bytes));
+        Assert.True(
+            hash == Hash32.FromBytes(bytes) && hash != default && !hash.Equals((object)bytes)
+        );
         Assert.Equal(hash.GetHashCode(), Hash32.FromBytes(bytes).GetHashCode());
 
         // Each of the four 8-byte words takes part in equality.
@@ -167,12 +181,18 @@ public sealed class EdgeCaseTests
 
         var keyAtLimit = Payload.Of((new string('k', 64), ""));
         Assert.Equal("payload-schema", EncodeError(Fields(payload: keyAtLimit)));
-        Assert.Equal("too-long", EncodeError(Fields(payload: Payload.Of((new string('k', 65), "")))));
+        Assert.Equal(
+            "too-long",
+            EncodeError(Fields(payload: Payload.Of((new string('k', 65), ""))))
+        );
         Assert.Equal("payload-schema", DecodeError(Raw(pairs: [(new string('k', 64), "")])));
 
         Assert.Equal("payload-schema", EncodeError(Fields(payload: Pairs(64))));
         Assert.Equal("too-many-pairs", EncodeError(Fields(payload: Pairs(65))));
-        Assert.Equal("payload-schema", DecodeError(Raw(pairs: [.. Pairs(64).Pairs.Select(p => (p.Key, p.Value))])));
+        Assert.Equal(
+            "payload-schema",
+            DecodeError(Raw(pairs: [.. Pairs(64).Pairs.Select(p => (p.Key, p.Value))]))
+        );
 
         Assert.Equal("empty-field", EncodeError(Fields(kind: "")));
         Assert.Equal("invalid-utf8", EncodeError(Fields(kind: "Item\ud800")));
@@ -180,8 +200,14 @@ public sealed class EdgeCaseTests
         Assert.Equal("too-long", EncodeError(Fields(itemId: "{" + Item + "}")));
         Assert.Equal("bad-item-id", EncodeError(Fields(itemId: Item.ToString().Replace('-', '_'))));
         Assert.Equal("empty-field", EncodeError(Fields(payload: Payload.Of(("", "x")))));
-        Assert.Equal("invalid-utf8", EncodeError(Fields(payload: Payload.Of(("handoverId", "\udc00")))));
-        Assert.Equal("bad-timestamp", EncodeError(Fields() with { OccurredAtMicros = Timestamp.MinMicros - 1 }));
+        Assert.Equal(
+            "invalid-utf8",
+            EncodeError(Fields(payload: Payload.Of(("handoverId", "\udc00"))))
+        );
+        Assert.Equal(
+            "bad-timestamp",
+            EncodeError(Fields() with { OccurredAtMicros = Timestamp.MinMicros - 1 })
+        );
         Assert.Equal("unknown-version", EncodeError(Fields() with { FormatVersion = 2 }));
         Assert.Equal("bad-seq", EncodeError(Fields() with { Seq = 0 }));
         Assert.Null(EncodeError(Fields() with { Seq = ulong.MaxValue }));
@@ -209,18 +235,46 @@ public sealed class EdgeCaseTests
     [Fact]
     public void EntryAndAppenderErrorPaths()
     {
-        var failed = LedgerEntry.Create(1, EntryKind.HandoverDeclined, Item, "", At, Payloads.HandoverDeclined(Item), Hash32.Genesis);
-        Assert.Equal(CodecErrorCode.EmptyField, Assert.IsType<CodecFailed<LedgerEntry>>(failed).Error.Code);
+        var failed = LedgerEntry.Create(
+            1,
+            EntryKind.HandoverDeclined,
+            Item,
+            "",
+            At,
+            Payloads.HandoverDeclined(Item),
+            Hash32.Genesis
+        );
+        Assert.Equal(
+            CodecErrorCode.EmptyField,
+            Assert.IsType<CodecFailed<LedgerEntry>>(failed).Error.Code
+        );
         Assert.Throws<InvalidOperationException>(() => failed.Value);
 
-        var draft = new EntryDraft(EntryKind.HandoverDeclined, Item, "clerk-ben", At, Payloads.HandoverDeclined(Item));
+        var draft = new EntryDraft(
+            EntryKind.HandoverDeclined,
+            Item,
+            "clerk-ben",
+            At,
+            Payloads.HandoverDeclined(Item)
+        );
         var last = ChainAppender.Append(new ChainHead(ulong.MaxValue, Hash32.Genesis), draft);
-        Assert.Equal(CodecErrorCode.BadSeq, Assert.IsType<CodecFailed<LedgerEntry>>(last).Error.Code);
-        var nearLast = ChainAppender.Append(new ChainHead(ulong.MaxValue - 1, Hash32.Genesis), draft).Value;
+        Assert.Equal(
+            CodecErrorCode.BadSeq,
+            Assert.IsType<CodecFailed<LedgerEntry>>(last).Error.Code
+        );
+        var nearLast = ChainAppender
+            .Append(new ChainHead(ulong.MaxValue - 1, Hash32.Genesis), draft)
+            .Value;
         Assert.Equal(ulong.MaxValue, nearLast.Seq);
 
-        var stopped = ChainAppender.AppendAll(ChainHead.Empty, [draft, draft with { Actor = "" }, draft]);
-        Assert.Equal(CodecErrorCode.EmptyField, Assert.IsType<CodecFailed<IReadOnlyList<LedgerEntry>>>(stopped).Error.Code);
+        var stopped = ChainAppender.AppendAll(
+            ChainHead.Empty,
+            [draft, draft with { Actor = "" }, draft]
+        );
+        Assert.Equal(
+            CodecErrorCode.EmptyField,
+            Assert.IsType<CodecFailed<IReadOnlyList<LedgerEntry>>>(stopped).Error.Code
+        );
 
         Assert.Throws<ArgumentException>(() => StoredLedgerRow.From(nearLast));
         Assert.Equal(new ChainHead(0, Hash32.Genesis), ChainHead.Empty);
@@ -235,8 +289,16 @@ public sealed class EdgeCaseTests
     {
         var error = new CodecError(CodecErrorCode.TooLong, "65 > 64");
         Assert.Equal("too-long: 65 > 64", error.ToString());
-        Assert.All(Enum.GetValues<CodecErrorCode>(), code => Assert.Matches("^[a-z0-9-]+$", new CodecError(code, "").SpecCode));
-        Assert.Equal(Enum.GetValues<CodecErrorCode>().Length, Enum.GetValues<CodecErrorCode>().Select(c => new CodecError(c, "").SpecCode).Distinct().Count());
+        Assert.All(Enum.GetValues<CodecErrorCode>(), code =>
+            Assert.Matches("^[a-z0-9-]+$", new CodecError(code, "").SpecCode)
+        );
+        Assert.Equal(
+            Enum.GetValues<CodecErrorCode>().Length,
+            Enum.GetValues<CodecErrorCode>()
+                .Select(c => new CodecError(c, "").SpecCode)
+                .Distinct()
+                .Count()
+        );
     }
 
     [Fact]
@@ -317,24 +379,29 @@ public sealed class EdgeCaseTests
         using var verifier = signer.TrustingVerifier();
         var fields = new CheckpointFields(3, Hash32.Genesis, "k", At);
         var document = signer.Document(fields);
-        var signature = System.Text.Json.Nodes.JsonNode.Parse(document)!["signature"]!.GetValue<string>();
+        var signature = System.Text.Json.Nodes.JsonNode.Parse(document)![
+            "signature"
+        ]!.GetValue<string>();
         Assert.Equal(86, signature.Length);
 
-        string With(string replacement) => document.Replace(signature, replacement, StringComparison.Ordinal);
+        string With(string replacement) =>
+            document.Replace(signature, replacement, StringComparison.Ordinal);
 
         // Padded, standard base64 alphabet, too short, too long, and a last character with non-zero spare bits.
         var bytes = System.Buffers.Text.Base64Url.DecodeFromChars(signature);
         var lastBits = signature[..^1] + (char)(signature[^1] ^ 1);
-        foreach (var bad in new[]
-        {
-            signature + "==",
-            Convert.ToBase64String(bytes).TrimEnd('='),
-            signature[..^2],
-            signature + "AA",
-            lastBits,
-            signature[..^1] + "=",
-            signature[..^1] + "!",
-        })
+        foreach (
+            var bad in new[]
+            {
+                signature + "==",
+                Convert.ToBase64String(bytes).TrimEnd('='),
+                signature[..^2],
+                signature + "AA",
+                lastBits,
+                signature[..^1] + "=",
+                signature[..^1] + "!",
+            }
+        )
         {
             Assert.False(CheckpointDocument.TryParse(With(bad), out _, out _), bad);
             Assert.IsType<InvalidCheckpoint>(CheckpointValidator.Validate(3, With(bad), verifier));
@@ -343,16 +410,58 @@ public sealed class EdgeCaseTests
         Assert.True(CheckpointDocument.TryParse(document, out _, out var reason), reason);
         Assert.False(CheckpointDocument.TryParse("[]", out _, out _));
         Assert.False(CheckpointDocument.TryParse("{", out _, out _));
-        Assert.False(CheckpointDocument.TryParse(document.Replace("{", "{\"seq\":3,", StringComparison.Ordinal), out _, out _));
-        Assert.False(CheckpointDocument.TryParse(document.Replace("\"seq\":3", "\"seq\":-3", StringComparison.Ordinal), out _, out _));
-        Assert.False(CheckpointDocument.TryParse(document.Replace("\"seq\":3", "\"seq\":\"3\"", StringComparison.Ordinal), out _, out _));
-        Assert.False(CheckpointDocument.TryParse(document.Replace("\"keyId\":\"k\"", "\"keyId\":7", StringComparison.Ordinal), out _, out _));
-        Assert.False(CheckpointDocument.TryParse(document.Replace("\"keyId\":\"k\"", "\"keyId\":\"\"", StringComparison.Ordinal), out _, out _));
-        Assert.True(CheckpointDocument.TryParse(document.Replace("{", "{\"note\":\"ignored\",", StringComparison.Ordinal), out _, out _));
+        Assert.False(
+            CheckpointDocument.TryParse(
+                document.Replace("{", "{\"seq\":3,", StringComparison.Ordinal),
+                out _,
+                out _
+            )
+        );
+        Assert.False(
+            CheckpointDocument.TryParse(
+                document.Replace("\"seq\":3", "\"seq\":-3", StringComparison.Ordinal),
+                out _,
+                out _
+            )
+        );
+        Assert.False(
+            CheckpointDocument.TryParse(
+                document.Replace("\"seq\":3", "\"seq\":\"3\"", StringComparison.Ordinal),
+                out _,
+                out _
+            )
+        );
+        Assert.False(
+            CheckpointDocument.TryParse(
+                document.Replace("\"keyId\":\"k\"", "\"keyId\":7", StringComparison.Ordinal),
+                out _,
+                out _
+            )
+        );
+        Assert.False(
+            CheckpointDocument.TryParse(
+                document.Replace("\"keyId\":\"k\"", "\"keyId\":\"\"", StringComparison.Ordinal),
+                out _,
+                out _
+            )
+        );
+        Assert.True(
+            CheckpointDocument.TryParse(
+                document.Replace("{", "{\"note\":\"ignored\",", StringComparison.Ordinal),
+                out _,
+                out _
+            )
+        );
         Assert.IsType<InvalidCheckpoint>(CheckpointValidator.Validate(0, document, verifier));
         Assert.Equal("checkpoints/00000000000000000000.json", CheckpointDocument.BlobName(0));
-        Assert.Throws<ArgumentException>(() => CheckpointDocument.Serialize(new SignedCheckpoint(fields, new byte[63])));
-        Assert.Throws<ArgumentException>(() => CheckpointDocument.Serialize(new SignedCheckpoint(fields with { KeyId = "\ud800" }, new byte[64])));
+        Assert.Throws<ArgumentException>(() =>
+            CheckpointDocument.Serialize(new SignedCheckpoint(fields, new byte[63]))
+        );
+        Assert.Throws<ArgumentException>(() =>
+            CheckpointDocument.Serialize(
+                new SignedCheckpoint(fields with { KeyId = "\ud800" }, new byte[64])
+            )
+        );
 
         var escaped = signer.Document(fields with { KeyId = "k\"\\\u0001" });
         Assert.Contains("\"keyId\":\"k\\\"\\\\\\u0001\"", escaped, StringComparison.Ordinal);
@@ -365,9 +474,18 @@ public sealed class EdgeCaseTests
     {
         var head = new ChainHead(3, Hash32.Genesis);
         var ct = TestContext.Current.CancellationToken;
-        await Assert.ThrowsAsync<ArgumentException>(() => CheckpointIssuer.IssueAsync(new FixedSigner("k", new byte[63]), head, At, ct));
-        await Assert.ThrowsAsync<ArgumentException>(() => CheckpointIssuer.IssueAsync(new FixedSigner("", new byte[64]), head, At, ct));
-        var issued = await CheckpointIssuer.IssueAsync(new FixedSigner("k", new byte[64]), head, At, ct);
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            CheckpointIssuer.IssueAsync(new FixedSigner("k", new byte[63]), head, At, ct)
+        );
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            CheckpointIssuer.IssueAsync(new FixedSigner("", new byte[64]), head, At, ct)
+        );
+        var issued = await CheckpointIssuer.IssueAsync(
+            new FixedSigner("k", new byte[64]),
+            head,
+            At,
+            ct
+        );
         Assert.Equal(head.Hash, issued.Checkpoint.Fields.HeadHash);
         Assert.Equal(At, issued.Checkpoint.Fields.SignedAt);
         Assert.Equal("k", issued.Checkpoint.Fields.KeyId);
@@ -378,15 +496,19 @@ public sealed class EdgeCaseTests
     {
         using var signer = new TestSigner("k");
         var spki = signer.PublicKey.ToArray();
-        Assert.Throws<ArgumentException>(() => Es256SignatureVerifier.FromSubjectPublicKeyInfo([new("k", (byte[])[.. spki, 0])]));
-        Assert.Throws<ArgumentException>(() => Es256SignatureVerifier.FromSubjectPublicKeyInfo([new("", spki)]));
+        Assert.Throws<ArgumentException>(() =>
+            Es256SignatureVerifier.FromSubjectPublicKeyInfo([new("k", (byte[])[.. spki, 0])])
+        );
+        Assert.Throws<ArgumentException>(() =>
+            Es256SignatureVerifier.FromSubjectPublicKeyInfo([new("", spki)])
+        );
 
         var verifier = signer.TrustingVerifier();
         var bytes = Encoding.ASCII.GetBytes("signed");
         var signature = signer.Sign(bytes);
         Assert.True(verifier.Verify("k", bytes, signature));
         Assert.False(verifier.Verify("K", bytes, signature));
-        Assert.False(verifier.Verify("k", bytes, signature[..63]));
+        Assert.False(verifier.Verify("k", bytes, signature.AsSpan(0, 63)));
         Assert.False(verifier.Verify("k", bytes, [.. signature, 0]));
         Assert.False(verifier.Verify("k", Encoding.ASCII.GetBytes("Signed"), signature));
         verifier.Dispose();
@@ -401,16 +523,28 @@ public sealed class EdgeCaseTests
         var rows = Gens.Rows(chain).ToList();
         StoredLedgerRow[] Edited(StoredLedgerRow row) => [rows[0], row];
 
-        Assert.Equal("non-canonical payload at seq 2", Line(Edited(rows[1] with { PayloadJson = null! })));
+        Assert.Equal(
+            "non-canonical payload at seq 2",
+            Line(Edited(rows[1] with { PayloadJson = null! }))
+        );
         Assert.Equal("content-changed at seq 2", Line(Edited(rows[1] with { Kind = null! })));
         Assert.Equal("content-changed at seq 2", Line(Edited(rows[1] with { Actor = null! })));
-        Assert.Equal("content-changed at seq 2", Line(Edited(rows[1] with { PrevHash = rows[1].PrevHash[..31] })));
-        Assert.Equal("content-changed at seq 2", Line(Edited(rows[1] with { EntryHash = rows[1].EntryHash[..31] })));
+        Assert.Equal(
+            "content-changed at seq 2",
+            Line(Edited(rows[1] with { PrevHash = rows[1].PrevHash[..31] }))
+        );
+        Assert.Equal(
+            "content-changed at seq 2",
+            Line(Edited(rows[1] with { EntryHash = rows[1].EntryHash[..31] }))
+        );
         Assert.Equal("link-broken at seq 0", Line([rows[0] with { Seq = 0 }, rows[1]]));
 
         // A checkpoint for seq 0 can never match a row.
         var zero = new ValidCheckpoint(new CheckpointFields(0, Hash32.Genesis, "k", At));
-        Assert.Equal(["checkpoint-mismatch at seq 0", "unanchored: seq 1..2"], ChainVerifier.CaptureCheckpoints([zero]).Verify(rows).Lines);
+        Assert.Equal(
+            ["checkpoint-mismatch at seq 0", "unanchored: seq 1..2"],
+            ChainVerifier.CaptureCheckpoints([zero]).Verify(rows).Lines
+        );
 
         // Rows whose seqs are all below 1: nothing is unanchored.
         var negative = ChainVerifier.CaptureCheckpoints([]).Verify([rows[0] with { Seq = -5 }]);
@@ -438,17 +572,42 @@ public sealed class EdgeCaseTests
         Assert.False(HandoverTargetKinds.IsValidId(null));
         Assert.True(HandoverTargetKinds.IsValidId("clerk.ben_2@lab-1"));
 
-        Assert.True(HandoverTargetKinds.TryParse("person", out var person) && person == HandoverTargetKind.Person);
-        Assert.True(HandoverTargetKinds.TryParse("unit", out var unit) && unit == HandoverTargetKind.Unit);
+        Assert.True(
+            HandoverTargetKinds.TryParse("person", out var person)
+                && person == HandoverTargetKind.Person
+        );
+        Assert.True(
+            HandoverTargetKinds.TryParse("unit", out var unit) && unit == HandoverTargetKind.Unit
+        );
         Assert.False(HandoverTargetKinds.TryParse("Unit", out _));
         Assert.False(HandoverTargetKinds.TryParse(null, out _));
         Assert.Equal("person", HandoverTargetKind.Person.WireName());
         Assert.Equal("unit", HandoverTargetKind.Unit.WireName());
 
         Assert.Throws<ArgumentException>(() =>
-            HandoverState.Resolved(Item, Item, "a", HandoverTarget.Person("b"), At, At, HandoverStatus.Pending, At, "b")
+            HandoverState.Resolved(
+                Item,
+                Item,
+                "a",
+                HandoverTarget.Person("b"),
+                At,
+                At,
+                HandoverStatus.Pending,
+                At,
+                "b"
+            )
         );
-        var resolved = HandoverState.Resolved(Item, Item, "a", HandoverTarget.Person("b"), At, At, HandoverStatus.Declined, At, "b");
+        var resolved = HandoverState.Resolved(
+            Item,
+            Item,
+            "a",
+            HandoverTarget.Person("b"),
+            At,
+            At,
+            HandoverStatus.Declined,
+            At,
+            "b"
+        );
         Assert.Equal(HandoverStatus.Declined, resolved.Status);
         Assert.Equal("b", resolved.ResolvedBy);
         Assert.Equal(At, resolved.ResolvedAt);
@@ -458,10 +617,25 @@ public sealed class EdgeCaseTests
         new(EntryKind.HandoverDeclined, Item, "clerk-ben", At, Payloads.HandoverDeclined(Item));
 
     private static Payload Pairs(int count) =>
-        Payload.Create(Enumerable.Range(0, count).Select(i => new KeyValuePair<string, string>($"k{i:D2}", "")));
+        Payload.Create(
+            Enumerable.Range(0, count).Select(i => new KeyValuePair<string, string>($"k{i:D2}", ""))
+        );
 
-    private static EntryFields Fields(string kind = "HandoverDeclined", string? itemId = null, Payload? payload = null) =>
-        new(1, 1, kind, itemId ?? Item.ToString(), "clerk-ben", At.Micros, payload ?? Payloads.HandoverDeclined(Item), Hash32.Genesis);
+    private static EntryFields Fields(
+        string kind = "HandoverDeclined",
+        string? itemId = null,
+        Payload? payload = null
+    ) =>
+        new(
+            1,
+            1,
+            kind,
+            itemId ?? Item.ToString(),
+            "clerk-ben",
+            At.Micros,
+            payload ?? Payloads.HandoverDeclined(Item),
+            Hash32.Genesis
+        );
 
     private static string? EncodeError(EntryFields fields) =>
         EntryCodec.Encode(fields) is CodecFailed<byte[]> failed ? failed.Error.SpecCode : null;
@@ -470,7 +644,10 @@ public sealed class EdgeCaseTests
         EntryCodec.Decode(bytes) is CodecFailed<LedgerEntry> failed ? failed.Error.SpecCode : null;
 
     /// <summary>Unchecked encoding with an arbitrary kind and pairs (for limits the encoder would reject earlier).</summary>
-    private static byte[] Raw(string kind = "HandoverDeclined", (string Key, string Value)[]? pairs = null)
+    private static byte[] Raw(
+        string kind = "HandoverDeclined",
+        (string Key, string Value)[]? pairs = null
+    )
     {
         pairs ??= [("handoverId", Item.ToString())];
         var output = new List<byte>();
@@ -517,7 +694,9 @@ public sealed class EdgeCaseTests
     {
         public string KeyId => keyId;
 
-        public Task<byte[]> SignAsync(ReadOnlyMemory<byte> signedBytes, CancellationToken cancellationToken) =>
-            Task.FromResult(signature);
+        public Task<byte[]> SignAsync(
+            ReadOnlyMemory<byte> signedBytes,
+            CancellationToken cancellationToken
+        ) => Task.FromResult(signature);
     }
 }

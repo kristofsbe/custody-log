@@ -81,9 +81,9 @@ internal sealed class Smoke : IScenario
         var edited = Verify(entries, rows);
         var located = edited.ChainFinding is ContentChanged changed && changed.Seq == seq;
         context.Check(
-            $"verifier locates a seeded edit of the actor at seq {seq}",
+            "verifier locates a seeded edit of one row's actor",
             located && edited.ExitCode == 1,
-            string.Join(" | ", edited.Lines)
+            $"edited seq {seq}: " + string.Join(" | ", edited.Lines)
         );
     }
 

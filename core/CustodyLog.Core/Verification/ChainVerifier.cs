@@ -117,7 +117,7 @@ public sealed class CapturedCheckpoints
             findings.Add(walk.Finding);
         }
 
-        var highest = rows.Count == 0 ? 0 : Math.Max(0, rows.Max(r => r.Seq));
+        var highest = rows.Count == 0 ? 0 : rows.Max(r => r.Seq);
         CheckpointMismatch? lowestMismatch = null;
         CheckpointUnverifiable? lowestUnverifiable = null;
         ulong anchored = 0;
@@ -134,7 +134,7 @@ public sealed class CapturedCheckpoints
                     break;
                 case ValidCheckpoint valid
                     when walk.RecomputedHead(valid.Seq) == valid.Fields.HeadHash:
-                    anchored = Math.Max(anchored, valid.Seq);
+                    anchored = valid.Seq; // ascending order: the last match is the highest
                     break;
                 case ValidCheckpoint valid:
                     lowestMismatch ??= new CheckpointMismatch(valid.Seq);
