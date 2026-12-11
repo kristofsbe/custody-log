@@ -70,6 +70,29 @@ internal static class ScenarioCatalog
             ]
         ),
         new(
+            new Scenarios.Expiry(),
+            Covers: ["proof/scenarios/Expiry.cs"],
+            Assertions:
+            [
+                Scenarios.Expiry.Expires,
+                Scenarios.Expiry.StaysWithSender,
+                Scenarios.Expiry.AcceptedUntouched,
+                Scenarios.Expiry.VerifyOk,
+            ]
+        ),
+        new(
+            new Scenarios.Trace(),
+            Covers: ["proof/scenarios/Trace.cs"],
+            Assertions:
+            [
+                Scenarios.Trace.Accepted,
+                Scenarios.Trace.ServerSpan,
+                Scenarios.Trace.AcceptSpan,
+                Scenarios.Trace.SqlSpans,
+                Scenarios.Trace.Written,
+            ]
+        ),
+        new(
             new Scenarios.Smoke(),
             Covers: ["proof/scenarios/Smoke.cs"],
             Assertions:

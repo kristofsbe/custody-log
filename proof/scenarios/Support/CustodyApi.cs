@@ -58,11 +58,8 @@ internal sealed class CustodyApi(ApiHost host, string person, params string[] un
             print
         );
 
-    public Task<ApiResponse> AcceptAsync(
-        Guid handoverId,
-        bool print = true,
-        string? traceparent = null
-    ) => SendAsync(HttpMethod.Post, $"/handovers/{handoverId}/accept", "", print, traceparent);
+    public Task<ApiResponse> AcceptAsync(Guid handoverId, bool print = true) =>
+        SendAsync(HttpMethod.Post, $"/handovers/{handoverId}/accept", "", print);
 
     public Task<ApiResponse> GetAsync(string path, bool print = true) =>
         SendAsync(HttpMethod.Get, path, null, print);
@@ -71,8 +68,7 @@ internal sealed class CustodyApi(ApiHost host, string person, params string[] un
         HttpMethod method,
         string path,
         string? json,
-        bool print,
-        string? traceparent = null
+        bool print
     )
     {
         if (print)
@@ -86,11 +82,6 @@ internal sealed class CustodyApi(ApiHost host, string person, params string[] un
         if (json is not null)
         {
             request.Content = new StringContent(json, Encoding.UTF8, "application/json");
-        }
-
-        if (traceparent is not null)
-        {
-            request.Headers.Add("traceparent", traceparent);
         }
 
         using var response = await _client.SendAsync(request);

@@ -4,3 +4,5 @@ smoke
 double-accept
 tamper-edit
 tamper-rewrite
+expiry
+trace
