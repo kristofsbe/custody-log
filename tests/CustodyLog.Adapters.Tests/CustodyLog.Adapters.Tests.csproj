@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Adapter unit tests (no containers, no network): client factories for both sign-in modes and the
+       managed-identity user script. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Microsoft.Data.SqlClient refuses to parse connection strings in invariant globalization mode. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\adapters\CustodyLog.Adapters.Broker\CustodyLog.Adapters.Broker.csproj" />
+    <ProjectReference Include="..\..\adapters\CustodyLog.Adapters.Blob\CustodyLog.Adapters.Blob.csproj" />
+    <ProjectReference Include="..\..\adapters\CustodyLog.Adapters.Sql\CustodyLog.Adapters.Sql.csproj" />
+  </ItemGroup>
+</Project>

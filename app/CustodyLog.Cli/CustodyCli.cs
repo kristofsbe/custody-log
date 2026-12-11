@@ -39,6 +39,8 @@ internal static class CustodyCli
         Options may come from the environment instead: CUSTODY_SQL, CUSTODY_BLOB, CUSTODY_CONTAINER,
         CUSTODY_PUBLIC_KEY (';'-separated), CUSTODY_PRIVATE_KEY, CUSTODY_KEY_URI, CUSTODY_KEY_ID,
         CUSTODY_MANAGED_IDENTITY_CLIENT_ID. Connection strings and keys are never printed.
+        A --blob value without an account key (a blob endpoint URI) signs in with the default Azure credential;
+        a --sql value can use Authentication=Active Directory Default.
 
         checkpoint verifies the ledger and the existing checkpoints first (as verify does) and signs only when
         nothing but unanchored is found. It trusts the --public-key keys and the public key of --private-key.
@@ -126,7 +128,7 @@ internal static class CustodyCli
             try
             {
                 // Read boundaries (docs/ledger-encoding.md section 9): checkpoints first, then one ledger snapshot.
-                var store = new BlobCheckpointStore(new BlobContainerClient(blob, container));
+                var store = new BlobCheckpointStore(CheckpointClient(blob, container));
                 var stored = await store.ListAsync(cancellationToken);
                 var captured = ChainVerifier.CaptureCheckpoints(
                     stored.Select(c => CheckpointValidator.Validate(c.Seq, c.Document, trusted))
@@ -240,7 +242,7 @@ internal static class CustodyCli
 
         try
         {
-            var store = new BlobCheckpointStore(new BlobContainerClient(blob, container));
+            var store = new BlobCheckpointStore(CheckpointClient(blob, container));
             if (parsed.Has("create-container"))
             {
                 await store.CreateContainerIfNotExistsAsync(cancellationToken);
@@ -345,6 +347,10 @@ internal static class CustodyCli
 
     private static string? Env(CliEnvironment env, string variable) =>
         env.GetVariable(variable) is { Length: > 0 } value ? value : null;
+
+    // An account connection string locally; a blob endpoint signs in with the default credential chain.
+    private static BlobContainerClient CheckpointClient(string blob, string container) =>
+        CheckpointContainers.Create(blob, container, () => AzureCredentials.Create(null));
 
     private static List<string> SplitList(string? value) =>
         value is null

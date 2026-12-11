@@ -3,17 +3,49 @@ using CustodyLog.Adapters.Sql;
 using CustodyLog.Adapters.Sql.Provisioning;
 using Microsoft.EntityFrameworkCore;
 
-// Local development only (started once by the AppHost). Never prints connection strings or passwords.
+// One-shot provisioning. Never prints connection strings or passwords.
+// PROVISION_MODE selects what it does with the principals (default `logins`):
+//   logins   local development (started once by the AppHost): migrations, SQL logins with passwords.
+//   external Azure SQL: migrations, then contained users FROM EXTERNAL PROVIDER for managed identities.
+//   script   print the external-mode user script and exit; connects to nothing.
 // Environment:
-//   ConnectionStrings__custody     owner connection to the custody database (migrations, logins)
-//   PROVISION_APP_LOGIN / PROVISION_APP_PASSWORD
-//   PROVISION_VERIFIER_LOGIN / PROVISION_VERIFIER_PASSWORD
-//   PROVISION_KEY_DIR              optional: create the local signing key pair here when missing
+//   ConnectionStrings__custody     owner connection to the custody database (logins and external modes)
+//   PROVISION_APP_LOGIN / PROVISION_APP_PASSWORD             (logins mode)
+//   PROVISION_VERIFIER_LOGIN / PROVISION_VERIFIER_PASSWORD   (logins mode)
+//   PROVISION_APP_PRINCIPALS       comma-separated identity names for custody_app (external and script modes)
+//   PROVISION_VERIFIER_PRINCIPALS  comma-separated identity names for custody_verifier (optional)
+//   PROVISION_KEY_DIR              optional (logins mode): create the local signing key pair here when missing
 
 static string Required(string name) =>
     Environment.GetEnvironmentVariable(name) is { Length: > 0 } value
         ? value
         : throw new InvalidOperationException($"{name} is not set.");
+
+static IEnumerable<ExternalPrincipal> Principals(string variable, string role) =>
+    (Environment.GetEnvironmentVariable(variable) ?? "")
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Select(name => new ExternalPrincipal(name, role));
+
+var mode = Environment.GetEnvironmentVariable("PROVISION_MODE") is { Length: > 0 } m ? m : "logins";
+if (mode is not ("logins" or "external" or "script"))
+{
+    throw new InvalidOperationException("PROVISION_MODE must be logins, external or script.");
+}
+
+List<ExternalPrincipal> external =
+    mode == "logins"
+        ? []
+        :
+        [
+            .. Principals("PROVISION_APP_PRINCIPALS", CustodySchema.AppRole),
+            .. Principals("PROVISION_VERIFIER_PRINCIPALS", CustodySchema.VerifierRole),
+        ];
+
+if (mode == "script")
+{
+    Console.Write(ExternalUserProvisioner.Script(external));
+    return;
+}
 
 using var cancellation = new CancellationTokenSource(TimeSpan.FromMinutes(5));
 var ct = cancellation.Token;
@@ -31,6 +63,13 @@ await using (
 }
 
 Console.WriteLine("migrations applied");
+
+if (mode == "external")
+{
+    await ExternalUserProvisioner.ProvisionAsync(owner, external, ct);
+    Console.WriteLine($"{external.Count} managed identity users provisioned");
+    return;
+}
 
 await LoginProvisioner.ProvisionAsync(
     owner,

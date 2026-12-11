@@ -55,35 +55,37 @@ internal sealed class WorkerOptions
     /// <summary>Managed key (key vault key URI) instead of a local key file.</summary>
     public Uri? SigningKeyUri { get; set; }
 
-    /// <summary>User-assigned managed identity for the managed key.</summary>
+    /// <summary>
+    /// Managed key by vault and name instead of <see cref="SigningKeyUri"/>: the vault URI (Aspire sets
+    /// <c>ConnectionStrings__vault</c> to it), with <see cref="SigningKeyName"/>.
+    /// </summary>
+    public Uri? SigningVaultUri { get; set; }
+
+    /// <summary>Key name in <see cref="SigningVaultUri"/>; also the key id when <see cref="SigningKeyId"/> is not set.</summary>
+    public string? SigningKeyName { get; set; }
+
+    /// <summary>Optional key version in <see cref="SigningVaultUri"/>; without it the current version signs.</summary>
+    public string? SigningKeyVersion { get; set; }
+
+    /// <summary>
+    /// User-assigned managed identity for the managed key, the broker and blob storage. Without it the default
+    /// credential chain is used (in a container app: the identity in <c>AZURE_CLIENT_ID</c>).
+    /// </summary>
     public string? ManagedIdentityClientId { get; set; }
 
     /// <summary>
     /// PEM <c>PUBLIC KEY</c> files the checkpoint job trusts when it verifies the ledger and the existing
     /// checkpoints before it signs; the key id is the file name without <c>.pub.pem</c>. The public key of a
-    /// local signing key is derived and needs no entry; a managed key needs its public key here. Add earlier
-    /// keys after a key rotation, or the job refuses to sign over their checkpoints.
+    /// local signing key is derived and needs no entry; a managed key needs its public key here or in
+    /// <see cref="TrustedPublicKeys"/>. Add earlier keys after a key rotation, or the job refuses to sign over
+    /// their checkpoints.
     /// </summary>
     public string[] TrustedPublicKeyPaths { get; set; } = [];
 
     /// <summary>
-    /// Splits a blob connection string that carries <c>ContainerName</c> (as the Aspire blob container
-    /// resource provides it) into the account connection string and the container name.
+    /// Trusted public keys as text, key id to PEM <c>PUBLIC KEY</c> (for hosts without files, for example
+    /// <c>Worker__TrustedPublicKeys__managed-1</c> in a container app). Same rules as
+    /// <see cref="TrustedPublicKeyPaths"/>.
     /// </summary>
-    public (string ConnectionString, string Container) SplitBlobConnection(string connectionString)
-    {
-        ArgumentNullException.ThrowIfNull(connectionString);
-        // Split by hand: account keys end in '=' and a rebuilt connection string could quote them.
-        const string key = "ContainerName=";
-        var parts = connectionString.Split(';', StringSplitOptions.RemoveEmptyEntries);
-        var container = parts
-            .Where(p => p.Trim().StartsWith(key, StringComparison.OrdinalIgnoreCase))
-            .Select(p => p.Trim()[key.Length..])
-            .LastOrDefault();
-        var account = string.Join(
-            ';',
-            parts.Where(p => !p.Trim().StartsWith(key, StringComparison.OrdinalIgnoreCase))
-        );
-        return (account, string.IsNullOrEmpty(container) ? CheckpointContainer : container);
-    }
+    public Dictionary<string, string> TrustedPublicKeys { get; set; } = [];
 }
