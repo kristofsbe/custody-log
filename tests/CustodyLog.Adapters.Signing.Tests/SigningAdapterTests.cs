@@ -201,6 +201,48 @@ public sealed class SigningAdapterTests : IDisposable
         Assert.Equal(key.ExportSubjectPublicKeyInfoPem(), ManagedKeyChainSigner.PublicKeyPem(jwk));
     }
 
+    [Fact]
+    public void CredentialIsTheDefaultChainOrOneUserAssignedIdentity()
+    {
+        Assert.IsType<Azure.Identity.DefaultAzureCredential>(AzureCredentials.Create(null));
+        Assert.IsType<Azure.Identity.DefaultAzureCredential>(AzureCredentials.Create(" "));
+        Assert.IsType<Azure.Identity.ManagedIdentityCredential>(
+            AzureCredentials.Create("00000000-0000-0000-0000-000000000001")
+        );
+    }
+
+    [Theory]
+    [InlineData(
+        "https://custody-demo.vault.azure.net/",
+        null,
+        "https://custody-demo.vault.azure.net/keys/checkpoint"
+    )]
+    [InlineData(
+        "https://custody-demo.vault.azure.net",
+        "",
+        "https://custody-demo.vault.azure.net/keys/checkpoint"
+    )]
+    [InlineData(
+        "https://custody-demo.vault.azure.net/",
+        "0a1b2c",
+        "https://custody-demo.vault.azure.net/keys/checkpoint/0a1b2c"
+    )]
+    public void KeyUriFromVaultAndName(string vault, string? version, string expected) =>
+        Assert.Equal(
+            new Uri(expected),
+            ManagedKeyChainSigner.KeyUri(new Uri(vault), "checkpoint", version)
+        );
+
+    [Theory]
+    [InlineData("http://custody-demo.vault.azure.net/", "checkpoint", null)]
+    [InlineData("https://custody-demo.vault.azure.net/", "check/point", null)]
+    [InlineData("https://custody-demo.vault.azure.net/", "", null)]
+    [InlineData("https://custody-demo.vault.azure.net/", "checkpoint", "../x")]
+    public void KeyUriRejectsOtherValues(string vault, string name, string? version) =>
+        Assert.Throws<ArgumentException>(() =>
+            ManagedKeyChainSigner.KeyUri(new Uri(vault), name, version)
+        );
+
     /// <summary>A signer without a local public key, like the managed key signer.</summary>
     private sealed class RemoteSigner(string keyId) : CustodyLog.Core.Checkpoints.IChainSigner
     {

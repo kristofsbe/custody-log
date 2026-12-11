@@ -1,5 +1,4 @@
 using Azure.Messaging.ServiceBus;
-using Azure.Storage.Blobs;
 using CustodyLog.Adapters.Blob;
 using CustodyLog.Adapters.Broker;
 using CustodyLog.Adapters.LedgerReader;
@@ -42,7 +41,12 @@ internal static class WorkerHost
                     .Options
             );
 
-        builder.Services.AddSingleton(_ => new ServiceBusClient(broker));
+        // Shared key locally (emulator), managed identity when the value is a namespace endpoint.
+        builder.Services.AddSingleton(_ =>
+            BrokerClients.Create(broker, () =>
+                AzureCredentials.Create(options.ManagedIdentityClientId)
+            )
+        );
         builder.Services.AddSingleton<IExpiryScheduler>(services => new ExpiryScheduler(
             services.GetRequiredService<ServiceBusClient>().CreateSender(options.ExpiryQueue)
         ));
@@ -149,10 +153,13 @@ internal static class WorkerHost
     {
         var signer = await LoadSignerAsync(options, cancellationToken);
         var trusted = await LoadTrustedKeysAsync(options, signer, cancellationToken);
-        var (blob, container) = options.SplitBlobConnection(
-            Required(builder.Configuration, WorkerOptions.CheckpointsConnection)
+        var store = new BlobCheckpointStore(
+            CheckpointContainers.Create(
+                Required(builder.Configuration, WorkerOptions.CheckpointsConnection),
+                options.CheckpointContainer,
+                () => AzureCredentials.Create(options.ManagedIdentityClientId)
+            )
         );
-        var store = new BlobCheckpointStore(new BlobContainerClient(blob, container));
         if (options.CreateCheckpointContainer)
         {
             await store.CreateContainerIfNotExistsAsync(cancellationToken);
@@ -196,9 +203,22 @@ internal static class WorkerHost
             );
         }
 
+        if (options.SigningVaultUri is { } vaultUri)
+        {
+            var keyName = options.SigningKeyName
+                ?? throw new InvalidOperationException(
+                    "Worker:SigningVaultUri needs Worker:SigningKeyName."
+                );
+            return ManagedKeyChainSigner.Create(
+                ManagedKeyChainSigner.KeyUri(vaultUri, keyName, options.SigningKeyVersion),
+                options.SigningKeyId ?? keyName,
+                options.ManagedIdentityClientId
+            );
+        }
+
         var path = options.SigningKeyPath
             ?? throw new InvalidOperationException(
-                "The checkpoint scheduler needs Worker:SigningKeyPath or Worker:SigningKeyUri (or Worker:CheckpointIntervalSeconds = 0)."
+                "The checkpoint scheduler needs Worker:SigningKeyPath, Worker:SigningKeyUri or Worker:SigningVaultUri (or Worker:CheckpointIntervalSeconds = 0)."
             );
         var keyId = options.SigningKeyId
             ?? KeyIds.FromFileName(path)
@@ -209,8 +229,8 @@ internal static class WorkerHost
     }
 
     /// <summary>
-    /// The keys the checkpoint job verifies with: <c>Worker:TrustedPublicKeyPaths</c> plus the public key of a
-    /// local signing key. A bad or missing key stops the start.
+    /// The keys the checkpoint job verifies with: <c>Worker:TrustedPublicKeyPaths</c>,
+    /// <c>Worker:TrustedPublicKeys</c> and the public key of a local signing key. A bad or missing key stops the start.
     /// </summary>
     private static async Task<Es256SignatureVerifier> LoadTrustedKeysAsync(
         WorkerOptions options,
@@ -230,6 +250,8 @@ internal static class WorkerHost
             );
         }
 
+        configured.AddRange(options.TrustedPublicKeys.Select(k => new TrustedKey(k.Key, k.Value)));
+
         try
         {
             return TrustedKeys.ForCheckpointJob(signer, configured);
@@ -237,7 +259,7 @@ internal static class WorkerHost
         catch (ArgumentException ex)
         {
             throw new InvalidOperationException(
-                "The checkpoint scheduler needs the trusted public keys (Worker:TrustedPublicKeyPaths): "
+                "The checkpoint scheduler needs the trusted public keys (Worker:TrustedPublicKeyPaths or Worker:TrustedPublicKeys): "
                     + ex.Message,
                 ex
             );
