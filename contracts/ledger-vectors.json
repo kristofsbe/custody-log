@@ -249,10 +249,96 @@
       "canonicalPayloadJson": "{\"handoverId\":\"c0ffee00-1234-4abc-8def-0123456789ab\"}",
       "encodingHex": "434c453101000000000000000a3f76b21d1d109f05f37b1c3f75be91d64123d104488051b4d30f978b8cf233e70000001048616e646f7665724465636c696e65640000002437643165396633302d326134622d346335642d386536662d37303831393261336234633500000009636c65726b2d62656effffffffffffffff000000010000000a68616e646f76657249640000002463306666656530302d313233342d346162632d386465662d303132333435363738396162",
       "entryHash": "4d176c1b4cafe2b46f807d5fcba612dc029b0a891760b510d3e657cbf11e8ca7"
+    },
+    {
+      "name": "description-nfc",
+      "description": "U+00E9 precomposed (NFC). Same text as description-nfd after normalization; bytes and hash differ.",
+      "entry": {
+        "seq": 11,
+        "formatVersion": 1,
+        "kind": "ItemRegistered",
+        "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+        "actor": "officer-ana",
+        "occurredAt": "2026-03-14T09:40:00.000000Z",
+        "payload": {
+          "description": "Caf\u00e9",
+          "caseRef": "CASE-1"
+        },
+        "prevHash": "1b410043f3eb8c28d1f09997c6db0a66d7c3ac74b71997ab6d97d59eda698d24",
+        "entryHash": "86f40835cf6875970ad9a4ab0acd240c9393ebb9e9f99c9c1dfe45f54d56f6ba"
+      },
+      "occurredAtMicros": 1773481200000000,
+      "canonicalPayloadJson": "{\"caseRef\":\"CASE-1\",\"description\":\"Caf\u00e9\"}",
+      "encodingHex": "434c453101000000000000000b1b410043f3eb8c28d1f09997c6db0a66d7c3ac74b71997ab6d97d59eda698d240000000e4974656d526567697374657265640000002430623563376532612d336634312d346338652d396136642d3165326633613462356336640000000b6f6666696365722d616e6100064cf8c4f11c0000000002000000076361736552656600000006434153452d310000000b6465736372697074696f6e00000005436166c3a9",
+      "entryHash": "86f40835cf6875970ad9a4ab0acd240c9393ebb9e9f99c9c1dfe45f54d56f6ba"
+    },
+    {
+      "name": "description-nfd",
+      "description": "U+0065 followed by U+0301 (NFD). Must encode and hash differently from description-nfc.",
+      "entry": {
+        "seq": 11,
+        "formatVersion": 1,
+        "kind": "ItemRegistered",
+        "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+        "actor": "officer-ana",
+        "occurredAt": "2026-03-14T09:40:00.000000Z",
+        "payload": {
+          "description": "Cafe\u0301",
+          "caseRef": "CASE-1"
+        },
+        "prevHash": "ed946df059af2a3ecb464d1e7301abb08aed1ed1d27d7cf8ca5df18107147346",
+        "entryHash": "ae50ad56c5d4bd47c7a13e8681bac50b4380334c0745ce2cda2c1ea8eaa81dff"
+      },
+      "occurredAtMicros": 1773481200000000,
+      "canonicalPayloadJson": "{\"caseRef\":\"CASE-1\",\"description\":\"Cafe\u0301\"}",
+      "encodingHex": "434c453101000000000000000bed946df059af2a3ecb464d1e7301abb08aed1ed1d27d7cf8ca5df181071473460000000e4974656d526567697374657265640000002430623563376532612d336634312d346338652d396136642d3165326633613462356336640000000b6f6666696365722d616e6100064cf8c4f11c0000000002000000076361736552656600000006434153452d310000000b6465736372697074696f6e0000000643616665cc81",
+      "entryHash": "ae50ad56c5d4bd47c7a13e8681bac50b4380334c0745ce2cda2c1ea8eaa81dff"
+    },
+    {
+      "name": "min-timestamp",
+      "description": "occurredAt at the minimum, 0001-01-01T00:00:00.000000Z (i64 -62135596800000000).",
+      "entry": {
+        "seq": 12,
+        "formatVersion": 1,
+        "kind": "HandoverDeclined",
+        "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+        "actor": "clerk-ben",
+        "occurredAt": "0001-01-01T00:00:00.000000Z",
+        "payload": {
+          "handoverId": "c0ffee00-1234-4abc-8def-0123456789ab"
+        },
+        "prevHash": "231bdf9da6f0561f45d1d23ee3add59cf89c6410ce23b3ade275640a056df32f",
+        "entryHash": "9b3079f989fb0e5f38ee3327ea0cb844607979ea2d8196356c30cbb5b73ba879"
+      },
+      "occurredAtMicros": -62135596800000000,
+      "canonicalPayloadJson": "{\"handoverId\":\"c0ffee00-1234-4abc-8def-0123456789ab\"}",
+      "encodingHex": "434c453101000000000000000c231bdf9da6f0561f45d1d23ee3add59cf89c6410ce23b3ade275640a056df32f0000001048616e646f7665724465636c696e65640000002437643165396633302d326134622d346335642d386536662d37303831393261336234633500000009636c65726b2d62656eff23400100d44000000000010000000a68616e646f76657249640000002463306666656530302d313233342d346162632d386465662d303132333435363738396162",
+      "entryHash": "9b3079f989fb0e5f38ee3327ea0cb844607979ea2d8196356c30cbb5b73ba879"
+    },
+    {
+      "name": "max-timestamp",
+      "description": "occurredAt at the maximum, 9999-12-31T23:59:59.999999Z (i64 253402300799999999).",
+      "entry": {
+        "seq": 13,
+        "formatVersion": 1,
+        "kind": "HandoverDeclined",
+        "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+        "actor": "clerk-ben",
+        "occurredAt": "9999-12-31T23:59:59.999999Z",
+        "payload": {
+          "handoverId": "c0ffee00-1234-4abc-8def-0123456789ab"
+        },
+        "prevHash": "3330ca5089507bf053359eac68dab8c686f92bf27fbb724267779d801bdf0dea",
+        "entryHash": "aa645efb060d1c6c0cfc9a2fb5adb79055fafd165cbcae476442a2527b6b13e8"
+      },
+      "occurredAtMicros": 253402300799999999,
+      "canonicalPayloadJson": "{\"handoverId\":\"c0ffee00-1234-4abc-8def-0123456789ab\"}",
+      "encodingHex": "434c453101000000000000000d3330ca5089507bf053359eac68dab8c686f92bf27fbb724267779d801bdf0dea0000001048616e646f7665724465636c696e65640000002437643165396633302d326134622d346335642d386536662d37303831393261336234633500000009636c65726b2d62656e0384440ccc735fff000000010000000a68616e646f76657249640000002463306666656530302d313233342d346162632d386465662d303132333435363738396162",
+      "entryHash": "aa645efb060d1c6c0cfc9a2fb5adb79055fafd165cbcae476442a2527b6b13e8"
     }
   ],
   "chain": {
-    "description": "Five entries of one item: register, request to unit, accept, request to person, expire.",
+    "description": "Ten entries of two items in one global chain. Seq 1..5: item A registered, request to a unit, accepted, request to a person, expired. From seq 6 item B and item A interleave: B registered, A requested to a unit, B requested to a unit, A accepted, B accepted.",
     "entries": [
       {
         "entry": {
@@ -351,10 +437,109 @@
         "canonicalPayloadJson": "{\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\"}",
         "encodingHex": "434c4531010000000000000005af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd0000000f48616e646f766572457870697265640000002430623563376532612d336634312d346338652d396136642d3165326633613462356336640000000d73797374656d3a65787069727900064cfc688ffd1c000000010000000a68616e646f76657249640000002461316232633364342d653566362d346137622d386339642d306531663261336234633564",
         "entryHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93"
+      },
+      {
+        "entry": {
+          "seq": 6,
+          "formatVersion": 1,
+          "kind": "ItemRegistered",
+          "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+          "actor": "officer-cas",
+          "occurredAt": "2026-03-14T15:10:00.000000Z",
+          "payload": {
+            "caseRef": "CASE-2026-0043",
+            "description": "Phone, black, serial SYN-0002"
+          },
+          "prevHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93",
+          "entryHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666"
+        },
+        "canonicalPayloadJson": "{\"caseRef\":\"CASE-2026-0043\",\"description\":\"Phone, black, serial SYN-0002\"}",
+        "encodingHex": "434c453101000000000000000675afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a930000000e4974656d526567697374657265640000002437643165396633302d326134622d346335642d386536662d3730383139326133623463350000000b6f6666696365722d63617300064cfd611d22000000000200000007636173655265660000000e434153452d323032362d303034330000000b6465736372697074696f6e0000001d50686f6e652c20626c61636b2c2073657269616c2053594e2d30303032",
+        "entryHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666"
+      },
+      {
+        "entry": {
+          "seq": 7,
+          "formatVersion": 1,
+          "kind": "HandoverRequested",
+          "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+          "actor": "clerk-ben",
+          "occurredAt": "2026-03-14T15:12:00.000000Z",
+          "payload": {
+            "handoverId": "5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819",
+            "toKind": "unit",
+            "toId": "forensic-lab",
+            "expiresAt": "2026-03-15T15:12:00.000000Z"
+          },
+          "prevHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666",
+          "entryHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1"
+        },
+        "canonicalPayloadJson": "{\"expiresAt\":\"2026-03-15T15:12:00.000000Z\",\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"toId\":\"forensic-lab\",\"toKind\":\"unit\"}",
+        "encodingHex": "434c453101000000000000000730222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf6660000001148616e646f7665725265717565737465640000002430623563376532612d336634312d346338652d396136642d31653266336134623563366400000009636c65726b2d62656e00064cfd6844300000000004000000096578706972657341740000001b323032362d30332d31355431353a31323a30302e3030303030305a0000000a68616e646f76657249640000002435653666376138622d396330642d346531662d613262332d63346435653666373038313900000004746f49640000000c666f72656e7369632d6c616200000006746f4b696e6400000004756e6974",
+        "entryHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1"
+      },
+      {
+        "entry": {
+          "seq": 8,
+          "formatVersion": 1,
+          "kind": "HandoverRequested",
+          "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+          "actor": "officer-cas",
+          "occurredAt": "2026-03-14T15:13:30.500000Z",
+          "payload": {
+            "handoverId": "d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60",
+            "toKind": "unit",
+            "toId": "evidence-room",
+            "expiresAt": "2026-03-15T15:13:30.500000Z"
+          },
+          "prevHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1",
+          "entryHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872"
+        },
+        "canonicalPayloadJson": "{\"expiresAt\":\"2026-03-15T15:13:30.500000Z\",\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+        "encodingHex": "434c453101000000000000000829c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a10000001148616e646f7665725265717565737465640000002437643165396633302d326134622d346335642d386536662d3730383139326133623463350000000b6f6666696365722d63617300064cfd6da91ba000000004000000096578706972657341740000001b323032362d30332d31355431353a31333a33302e3530303030305a0000000a68616e646f76657249640000002464326533663461352d623663372d346438652d396630612d31623263336434653566363000000004746f49640000000d65766964656e63652d726f6f6d00000006746f4b696e6400000004756e6974",
+        "entryHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872"
+      },
+      {
+        "entry": {
+          "seq": 9,
+          "formatVersion": 1,
+          "kind": "HandoverAccepted",
+          "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+          "actor": "analyst-dee",
+          "occurredAt": "2026-03-14T15:40:02.000001Z",
+          "payload": {
+            "handoverId": "5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819",
+            "unit": "forensic-lab"
+          },
+          "prevHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+          "entryHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489"
+        },
+        "canonicalPayloadJson": "{\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"unit\":\"forensic-lab\"}",
+        "encodingHex": "434c45310100000000000000093232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f8720000001048616e646f76657241636365707465640000002430623563376532612d336634312d346338652d396136642d3165326633613462356336640000000b616e616c7973742d64656500064cfdcc857881000000020000000a68616e646f76657249640000002435653666376138622d396330642d346531662d613262332d63346435653666373038313900000004756e69740000000c666f72656e7369632d6c6162",
+        "entryHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489"
+      },
+      {
+        "entry": {
+          "seq": 10,
+          "formatVersion": 1,
+          "kind": "HandoverAccepted",
+          "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+          "actor": "clerk-ben",
+          "occurredAt": "2026-03-14T15:41:00.000000Z",
+          "payload": {
+            "handoverId": "d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60",
+            "unit": "evidence-room"
+          },
+          "prevHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489",
+          "entryHash": "bed3063a65d82a3ae54924c5e3ba27997b26809c3794953417d98213b2774b20"
+        },
+        "canonicalPayloadJson": "{\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"unit\":\"evidence-room\"}",
+        "encodingHex": "434c453101000000000000000a844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e4890000001048616e646f76657241636365707465640000002437643165396633302d326134622d346335642d386536662d37303831393261336234633500000009636c65726b2d62656e00064cfdcffa7b00000000020000000a68616e646f76657249640000002464326533663461352d623663372d346438652d396630612d31623263336434653566363000000004756e69740000000d65766964656e63652d726f6f6d",
+        "entryHash": "bed3063a65d82a3ae54924c5e3ba27997b26809c3794953417d98213b2774b20"
       }
     ],
-    "headSeq": 5,
-    "headHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93"
+    "headSeq": 10,
+    "headHash": "bed3063a65d82a3ae54924c5e3ba27997b26809c3794953417d98213b2774b20"
   },
   "checkpoint": {
     "description": "Checkpoint over chain seq 3. Signature and keys are out of scope for vectors.",
@@ -369,6 +554,20 @@
     "signedAtMicros": 1773484920000000,
     "signedBytesHex": "434c43310100000000000000036b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a80000000b6c6f63616c2d6465762d3100064cf9a2abce00",
     "signedBytesSha256": "a3a5793c25cb26236fd00a70a090448752dda73e06dc4ee696ac83cbbe5f6408"
+  },
+  "crossoverCheckpoint": {
+    "description": "Checkpoint over chain seq 8, after items A and B interleave: one head covers both items.",
+    "blobName": "checkpoints/00000000000000000008.json",
+    "fields": {
+      "formatVersion": 1,
+      "seq": 8,
+      "headHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+      "keyId": "local-dev-1",
+      "signedAt": "2026-03-14T16:00:00.000000Z"
+    },
+    "signedAtMicros": 1773504000000000,
+    "signedBytesHex": "434c43310100000000000000083232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f8720000000b6c6f63616c2d6465762d3100064cfe13ed8000",
+    "signedBytesSha256": "22eec4286b44254f4c6a3ff6a2a037099e798c2c1f2514225be2f14457abcfc3"
   },
   "invalidDecode": [
     {
@@ -459,6 +658,11 @@
     {
       "name": "timestamp-out-of-range",
       "hex": "434c45310100000000000000011d5303fe4696d4ebbd04b477c3cc3a4bbfaab0acae246f470ef6e59a2104a8f10000001048616e646f7665724465636c696e65640000002430623563376532612d336634312d346338652d396136642d31653266336134623563366400000009636c65726b2d62656e0384440ccc736000000000010000000a68616e646f76657249640000002463306666656530302d313233342d346162632d386465662d303132333435363738396162",
+      "error": "bad-timestamp"
+    },
+    {
+      "name": "timestamp-below-min",
+      "hex": "434c45310100000000000000011d5303fe4696d4ebbd04b477c3cc3a4bbfaab0acae246f470ef6e59a2104a8f10000001048616e646f7665724465636c696e65640000002430623563376532612d336634312d346338652d396136642d31653266336134623563366400000009636c65726b2d62656eff23400100d43fff000000010000000a68616e646f76657249640000002463306666656530302d313233342d346162632d386465662d303132333435363738396162",
       "error": "bad-timestamp"
     },
     {
@@ -694,5 +898,1743 @@
       "name": "trailing-newline",
       "text": "{\"handoverId\":\"x\"}\n"
     }
-  ]
+  ],
+  "verifier": {
+    "description": "Verifier cases (section 9): stored rows in read order and checkpoints -> findings, one per output line, and the exit code. Rows use the ledger columns in camelCase with payloadJson as the stored text. `valid` stands for the section 8 validity check (signatures are out of scope for vectors). Unless noted, rows derive from the chain above and the checkpoints are its heads at seq 3 and 8.",
+    "cases": [
+      {
+        "name": "unanchored-only",
+        "description": "Intact chain of 10, checkpoints at 3 and 8: ok, seq 9..10 not yet anchored.",
+        "rows": [
+          {
+            "seq": 1,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:00:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0042\",\"description\":\"Laptop, grey, serial SYN-0001\"}",
+            "prevHash": "1d5303fe4696d4ebbd04b477c3cc3a4bbfaab0acae246f470ef6e59a2104a8f1",
+            "entryHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772"
+          },
+          {
+            "seq": 2,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:05:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T09:05:00.000000Z\",\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772",
+            "entryHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a"
+          },
+          {
+            "seq": 3,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T09:20:13.402117Z",
+            "payloadJson": "{\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"unit\":\"evidence-room\"}",
+            "prevHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a",
+            "entryHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8"
+          },
+          {
+            "seq": 4,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T14:00:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-14T14:00:30.000000Z\",\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\",\"toId\":\"analyst-dee\",\"toKind\":\"person\"}",
+            "prevHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "entryHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd"
+          },
+          {
+            "seq": 5,
+            "formatVersion": 1,
+            "kind": "HandoverExpired",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "system:expiry",
+            "occurredAt": "2026-03-14T14:00:30.000412Z",
+            "payloadJson": "{\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\"}",
+            "prevHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd",
+            "entryHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93"
+          },
+          {
+            "seq": 6,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:10:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0043\",\"description\":\"Phone, black, serial SYN-0002\"}",
+            "prevHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93",
+            "entryHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666"
+          },
+          {
+            "seq": 7,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:12:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:12:00.000000Z\",\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"toId\":\"forensic-lab\",\"toKind\":\"unit\"}",
+            "prevHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666",
+            "entryHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1"
+          },
+          {
+            "seq": 8,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:13:30.500000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:13:30.500000Z\",\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1",
+            "entryHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872"
+          },
+          {
+            "seq": 9,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "analyst-dee",
+            "occurredAt": "2026-03-14T15:40:02.000001Z",
+            "payloadJson": "{\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"unit\":\"forensic-lab\"}",
+            "prevHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "entryHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489"
+          },
+          {
+            "seq": 10,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:41:00.000000Z",
+            "payloadJson": "{\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"unit\":\"evidence-room\"}",
+            "prevHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489",
+            "entryHash": "bed3063a65d82a3ae54924c5e3ba27997b26809c3794953417d98213b2774b20"
+          }
+        ],
+        "checkpoints": [
+          {
+            "seq": 3,
+            "headHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "valid": true
+          },
+          {
+            "seq": 8,
+            "headHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "valid": true
+          }
+        ],
+        "findings": [
+          "ok",
+          "unanchored: seq 9..10"
+        ],
+        "exitCode": 0
+      },
+      {
+        "name": "fully-anchored",
+        "description": "Intact chain with a checkpoint at the head.",
+        "rows": [
+          {
+            "seq": 1,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:00:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0042\",\"description\":\"Laptop, grey, serial SYN-0001\"}",
+            "prevHash": "1d5303fe4696d4ebbd04b477c3cc3a4bbfaab0acae246f470ef6e59a2104a8f1",
+            "entryHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772"
+          },
+          {
+            "seq": 2,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:05:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T09:05:00.000000Z\",\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772",
+            "entryHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a"
+          },
+          {
+            "seq": 3,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T09:20:13.402117Z",
+            "payloadJson": "{\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"unit\":\"evidence-room\"}",
+            "prevHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a",
+            "entryHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8"
+          },
+          {
+            "seq": 4,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T14:00:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-14T14:00:30.000000Z\",\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\",\"toId\":\"analyst-dee\",\"toKind\":\"person\"}",
+            "prevHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "entryHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd"
+          },
+          {
+            "seq": 5,
+            "formatVersion": 1,
+            "kind": "HandoverExpired",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "system:expiry",
+            "occurredAt": "2026-03-14T14:00:30.000412Z",
+            "payloadJson": "{\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\"}",
+            "prevHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd",
+            "entryHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93"
+          },
+          {
+            "seq": 6,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:10:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0043\",\"description\":\"Phone, black, serial SYN-0002\"}",
+            "prevHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93",
+            "entryHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666"
+          },
+          {
+            "seq": 7,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:12:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:12:00.000000Z\",\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"toId\":\"forensic-lab\",\"toKind\":\"unit\"}",
+            "prevHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666",
+            "entryHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1"
+          },
+          {
+            "seq": 8,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:13:30.500000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:13:30.500000Z\",\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1",
+            "entryHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872"
+          },
+          {
+            "seq": 9,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "analyst-dee",
+            "occurredAt": "2026-03-14T15:40:02.000001Z",
+            "payloadJson": "{\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"unit\":\"forensic-lab\"}",
+            "prevHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "entryHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489"
+          },
+          {
+            "seq": 10,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:41:00.000000Z",
+            "payloadJson": "{\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"unit\":\"evidence-room\"}",
+            "prevHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489",
+            "entryHash": "bed3063a65d82a3ae54924c5e3ba27997b26809c3794953417d98213b2774b20"
+          }
+        ],
+        "checkpoints": [
+          {
+            "seq": 3,
+            "headHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "valid": true
+          },
+          {
+            "seq": 8,
+            "headHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "valid": true
+          },
+          {
+            "seq": 10,
+            "headHash": "bed3063a65d82a3ae54924c5e3ba27997b26809c3794953417d98213b2774b20",
+            "valid": true
+          }
+        ],
+        "findings": [
+          "ok"
+        ],
+        "exitCode": 0
+      },
+      {
+        "name": "empty-ledger",
+        "description": "No rows, no checkpoints.",
+        "rows": [],
+        "checkpoints": [],
+        "findings": [
+          "ok"
+        ],
+        "exitCode": 0
+      },
+      {
+        "name": "actor-edited-hashes-untouched",
+        "description": "Actor of seq 2 edited, stored hashes left as they were. The checkpoint at 3 still equals the stored entryHash of seq 3, but it cannot anchor a chain that is broken at 2: not ok.",
+        "rows": [
+          {
+            "seq": 1,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:00:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0042\",\"description\":\"Laptop, grey, serial SYN-0001\"}",
+            "prevHash": "1d5303fe4696d4ebbd04b477c3cc3a4bbfaab0acae246f470ef6e59a2104a8f1",
+            "entryHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772"
+          },
+          {
+            "seq": 2,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-eve",
+            "occurredAt": "2026-03-14T09:05:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T09:05:00.000000Z\",\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772",
+            "entryHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a"
+          },
+          {
+            "seq": 3,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T09:20:13.402117Z",
+            "payloadJson": "{\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"unit\":\"evidence-room\"}",
+            "prevHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a",
+            "entryHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8"
+          },
+          {
+            "seq": 4,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T14:00:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-14T14:00:30.000000Z\",\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\",\"toId\":\"analyst-dee\",\"toKind\":\"person\"}",
+            "prevHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "entryHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd"
+          },
+          {
+            "seq": 5,
+            "formatVersion": 1,
+            "kind": "HandoverExpired",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "system:expiry",
+            "occurredAt": "2026-03-14T14:00:30.000412Z",
+            "payloadJson": "{\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\"}",
+            "prevHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd",
+            "entryHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93"
+          },
+          {
+            "seq": 6,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:10:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0043\",\"description\":\"Phone, black, serial SYN-0002\"}",
+            "prevHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93",
+            "entryHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666"
+          },
+          {
+            "seq": 7,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:12:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:12:00.000000Z\",\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"toId\":\"forensic-lab\",\"toKind\":\"unit\"}",
+            "prevHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666",
+            "entryHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1"
+          },
+          {
+            "seq": 8,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:13:30.500000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:13:30.500000Z\",\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1",
+            "entryHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872"
+          },
+          {
+            "seq": 9,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "analyst-dee",
+            "occurredAt": "2026-03-14T15:40:02.000001Z",
+            "payloadJson": "{\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"unit\":\"forensic-lab\"}",
+            "prevHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "entryHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489"
+          },
+          {
+            "seq": 10,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:41:00.000000Z",
+            "payloadJson": "{\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"unit\":\"evidence-room\"}",
+            "prevHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489",
+            "entryHash": "bed3063a65d82a3ae54924c5e3ba27997b26809c3794953417d98213b2774b20"
+          }
+        ],
+        "checkpoints": [
+          {
+            "seq": 3,
+            "headHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "valid": true
+          },
+          {
+            "seq": 8,
+            "headHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "valid": true
+          }
+        ],
+        "findings": [
+          "content-changed at seq 2",
+          "unverifiable: checkpoint seq 3 (first damage at seq 2)",
+          "unanchored: seq 1..10"
+        ],
+        "exitCode": 1
+      },
+      {
+        "name": "edited-own-hash-recomputed",
+        "description": "Seq 8 edited and its own entryHash recomputed: the link to seq 9 breaks, and the checkpoint at 8 differs from the recomputed head at 8 of a prefix that is valid up to 8.",
+        "rows": [
+          {
+            "seq": 1,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:00:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0042\",\"description\":\"Laptop, grey, serial SYN-0001\"}",
+            "prevHash": "1d5303fe4696d4ebbd04b477c3cc3a4bbfaab0acae246f470ef6e59a2104a8f1",
+            "entryHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772"
+          },
+          {
+            "seq": 2,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:05:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T09:05:00.000000Z\",\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772",
+            "entryHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a"
+          },
+          {
+            "seq": 3,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T09:20:13.402117Z",
+            "payloadJson": "{\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"unit\":\"evidence-room\"}",
+            "prevHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a",
+            "entryHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8"
+          },
+          {
+            "seq": 4,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T14:00:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-14T14:00:30.000000Z\",\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\",\"toId\":\"analyst-dee\",\"toKind\":\"person\"}",
+            "prevHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "entryHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd"
+          },
+          {
+            "seq": 5,
+            "formatVersion": 1,
+            "kind": "HandoverExpired",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "system:expiry",
+            "occurredAt": "2026-03-14T14:00:30.000412Z",
+            "payloadJson": "{\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\"}",
+            "prevHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd",
+            "entryHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93"
+          },
+          {
+            "seq": 6,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:10:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0043\",\"description\":\"Phone, black, serial SYN-0002\"}",
+            "prevHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93",
+            "entryHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666"
+          },
+          {
+            "seq": 7,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:12:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:12:00.000000Z\",\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"toId\":\"forensic-lab\",\"toKind\":\"unit\"}",
+            "prevHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666",
+            "entryHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1"
+          },
+          {
+            "seq": 8,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-eve",
+            "occurredAt": "2026-03-14T15:13:30.500000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:13:30.500000Z\",\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1",
+            "entryHash": "857361f01e20225ad4e4468cc81d248c0ffd55a053aef56e2efdce1dc1dbcad5"
+          },
+          {
+            "seq": 9,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "analyst-dee",
+            "occurredAt": "2026-03-14T15:40:02.000001Z",
+            "payloadJson": "{\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"unit\":\"forensic-lab\"}",
+            "prevHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "entryHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489"
+          },
+          {
+            "seq": 10,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:41:00.000000Z",
+            "payloadJson": "{\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"unit\":\"evidence-room\"}",
+            "prevHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489",
+            "entryHash": "bed3063a65d82a3ae54924c5e3ba27997b26809c3794953417d98213b2774b20"
+          }
+        ],
+        "checkpoints": [
+          {
+            "seq": 3,
+            "headHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "valid": true
+          },
+          {
+            "seq": 8,
+            "headHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "valid": true
+          }
+        ],
+        "findings": [
+          "link-broken at seq 9",
+          "checkpoint-mismatch at seq 8",
+          "unanchored: seq 4..10"
+        ],
+        "exitCode": 1
+      },
+      {
+        "name": "truncated-tail",
+        "description": "Rows 8..10 deleted. The chain walk passes; the checkpoint at 8 has no row.",
+        "rows": [
+          {
+            "seq": 1,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:00:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0042\",\"description\":\"Laptop, grey, serial SYN-0001\"}",
+            "prevHash": "1d5303fe4696d4ebbd04b477c3cc3a4bbfaab0acae246f470ef6e59a2104a8f1",
+            "entryHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772"
+          },
+          {
+            "seq": 2,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:05:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T09:05:00.000000Z\",\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772",
+            "entryHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a"
+          },
+          {
+            "seq": 3,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T09:20:13.402117Z",
+            "payloadJson": "{\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"unit\":\"evidence-room\"}",
+            "prevHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a",
+            "entryHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8"
+          },
+          {
+            "seq": 4,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T14:00:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-14T14:00:30.000000Z\",\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\",\"toId\":\"analyst-dee\",\"toKind\":\"person\"}",
+            "prevHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "entryHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd"
+          },
+          {
+            "seq": 5,
+            "formatVersion": 1,
+            "kind": "HandoverExpired",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "system:expiry",
+            "occurredAt": "2026-03-14T14:00:30.000412Z",
+            "payloadJson": "{\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\"}",
+            "prevHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd",
+            "entryHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93"
+          },
+          {
+            "seq": 6,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:10:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0043\",\"description\":\"Phone, black, serial SYN-0002\"}",
+            "prevHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93",
+            "entryHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666"
+          },
+          {
+            "seq": 7,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:12:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:12:00.000000Z\",\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"toId\":\"forensic-lab\",\"toKind\":\"unit\"}",
+            "prevHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666",
+            "entryHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1"
+          }
+        ],
+        "checkpoints": [
+          {
+            "seq": 3,
+            "headHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "valid": true
+          },
+          {
+            "seq": 8,
+            "headHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "valid": true
+          }
+        ],
+        "findings": [
+          "checkpoint-mismatch at seq 8",
+          "unanchored: seq 4..7"
+        ],
+        "exitCode": 1
+      },
+      {
+        "name": "consistent-full-rewrite",
+        "description": "Seq 2 changed and every hash from seq 2 on recomputed. The chain walk passes; the lowest mismatching checkpoint is reported.",
+        "rows": [
+          {
+            "seq": 1,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:00:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0042\",\"description\":\"Laptop, grey, serial SYN-0001\"}",
+            "prevHash": "1d5303fe4696d4ebbd04b477c3cc3a4bbfaab0acae246f470ef6e59a2104a8f1",
+            "entryHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772"
+          },
+          {
+            "seq": 2,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-eve",
+            "occurredAt": "2026-03-14T09:05:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T09:05:00.000000Z\",\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772",
+            "entryHash": "c0011d97eb13711e2237df1c7ad5c9c4f89b32a1af05fcd8d4bff9fc78ec50dc"
+          },
+          {
+            "seq": 3,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T09:20:13.402117Z",
+            "payloadJson": "{\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"unit\":\"evidence-room\"}",
+            "prevHash": "c0011d97eb13711e2237df1c7ad5c9c4f89b32a1af05fcd8d4bff9fc78ec50dc",
+            "entryHash": "1f7736e6d22acd60cebfc94c9fb32d0296d99932fb1dd942c8b71b3e2ef82ee1"
+          },
+          {
+            "seq": 4,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T14:00:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-14T14:00:30.000000Z\",\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\",\"toId\":\"analyst-dee\",\"toKind\":\"person\"}",
+            "prevHash": "1f7736e6d22acd60cebfc94c9fb32d0296d99932fb1dd942c8b71b3e2ef82ee1",
+            "entryHash": "03bad21edc403f3afdf715419bf5d4cb7c5680eb1b1c2f9582d0b65c2d12ede6"
+          },
+          {
+            "seq": 5,
+            "formatVersion": 1,
+            "kind": "HandoverExpired",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "system:expiry",
+            "occurredAt": "2026-03-14T14:00:30.000412Z",
+            "payloadJson": "{\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\"}",
+            "prevHash": "03bad21edc403f3afdf715419bf5d4cb7c5680eb1b1c2f9582d0b65c2d12ede6",
+            "entryHash": "0a578b8b5b11c6831b4cbabc5c7817881bc667252b2b00e415705143e9990078"
+          },
+          {
+            "seq": 6,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:10:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0043\",\"description\":\"Phone, black, serial SYN-0002\"}",
+            "prevHash": "0a578b8b5b11c6831b4cbabc5c7817881bc667252b2b00e415705143e9990078",
+            "entryHash": "eea396c9028096d777903f7c9398af5cd63e3cf0d33dbf5da9426937e0ed474d"
+          },
+          {
+            "seq": 7,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:12:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:12:00.000000Z\",\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"toId\":\"forensic-lab\",\"toKind\":\"unit\"}",
+            "prevHash": "eea396c9028096d777903f7c9398af5cd63e3cf0d33dbf5da9426937e0ed474d",
+            "entryHash": "3d7a863c58e502520ec42bd4e213a140c1341893e0ac26328e2c34f0c9e28848"
+          },
+          {
+            "seq": 8,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:13:30.500000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:13:30.500000Z\",\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "3d7a863c58e502520ec42bd4e213a140c1341893e0ac26328e2c34f0c9e28848",
+            "entryHash": "cf639f56a7449cce9028c75a91ddbe674f01242999a66954708b4a7929f52e49"
+          },
+          {
+            "seq": 9,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "analyst-dee",
+            "occurredAt": "2026-03-14T15:40:02.000001Z",
+            "payloadJson": "{\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"unit\":\"forensic-lab\"}",
+            "prevHash": "cf639f56a7449cce9028c75a91ddbe674f01242999a66954708b4a7929f52e49",
+            "entryHash": "98d8ccaa27696d06cd61de82a00879b48d771bb1d6e2b110a7b78dcab9e5c259"
+          },
+          {
+            "seq": 10,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:41:00.000000Z",
+            "payloadJson": "{\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"unit\":\"evidence-room\"}",
+            "prevHash": "98d8ccaa27696d06cd61de82a00879b48d771bb1d6e2b110a7b78dcab9e5c259",
+            "entryHash": "da3e9eab7c86d54bfaa8370e023b6fb86aacc185b0889c6db7dc4955109555e9"
+          }
+        ],
+        "checkpoints": [
+          {
+            "seq": 3,
+            "headHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "valid": true
+          },
+          {
+            "seq": 8,
+            "headHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "valid": true
+          }
+        ],
+        "findings": [
+          "checkpoint-mismatch at seq 3",
+          "unanchored: seq 1..10"
+        ],
+        "exitCode": 1
+      },
+      {
+        "name": "deleted-and-rewritten",
+        "description": "Seq 5 deleted, later entries renumbered and the chain recomputed (9 rows). The prefix up to the checkpoint at 3 is unchanged; the checkpoint at 8 mismatches.",
+        "rows": [
+          {
+            "seq": 1,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:00:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0042\",\"description\":\"Laptop, grey, serial SYN-0001\"}",
+            "prevHash": "1d5303fe4696d4ebbd04b477c3cc3a4bbfaab0acae246f470ef6e59a2104a8f1",
+            "entryHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772"
+          },
+          {
+            "seq": 2,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:05:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T09:05:00.000000Z\",\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772",
+            "entryHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a"
+          },
+          {
+            "seq": 3,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T09:20:13.402117Z",
+            "payloadJson": "{\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"unit\":\"evidence-room\"}",
+            "prevHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a",
+            "entryHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8"
+          },
+          {
+            "seq": 4,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T14:00:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-14T14:00:30.000000Z\",\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\",\"toId\":\"analyst-dee\",\"toKind\":\"person\"}",
+            "prevHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "entryHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd"
+          },
+          {
+            "seq": 5,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:10:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0043\",\"description\":\"Phone, black, serial SYN-0002\"}",
+            "prevHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd",
+            "entryHash": "67f6c12af4e7079ee5508465fbf872c404faa91468854a40a12ce3b233514a59"
+          },
+          {
+            "seq": 6,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:12:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:12:00.000000Z\",\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"toId\":\"forensic-lab\",\"toKind\":\"unit\"}",
+            "prevHash": "67f6c12af4e7079ee5508465fbf872c404faa91468854a40a12ce3b233514a59",
+            "entryHash": "7a779e0c03c913e203cd2344ff759b96dd2435ea0afec13370cea235054eacc0"
+          },
+          {
+            "seq": 7,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:13:30.500000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:13:30.500000Z\",\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "7a779e0c03c913e203cd2344ff759b96dd2435ea0afec13370cea235054eacc0",
+            "entryHash": "ee6e36593f1c6c700ee8c756d79e2b0bef260716ea9973afa7dea1f54c2129fd"
+          },
+          {
+            "seq": 8,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "analyst-dee",
+            "occurredAt": "2026-03-14T15:40:02.000001Z",
+            "payloadJson": "{\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"unit\":\"forensic-lab\"}",
+            "prevHash": "ee6e36593f1c6c700ee8c756d79e2b0bef260716ea9973afa7dea1f54c2129fd",
+            "entryHash": "8b6aab77cfd2b1f1ad3d92563c32c9d8c1fe878ce11b09f4dd644eea2db664ee"
+          },
+          {
+            "seq": 9,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:41:00.000000Z",
+            "payloadJson": "{\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"unit\":\"evidence-room\"}",
+            "prevHash": "8b6aab77cfd2b1f1ad3d92563c32c9d8c1fe878ce11b09f4dd644eea2db664ee",
+            "entryHash": "6ec83549ce73998b78bb76d57fc7fe7fbfce981e5603ee3a3e8dc9e0c882b2ef"
+          }
+        ],
+        "checkpoints": [
+          {
+            "seq": 3,
+            "headHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "valid": true
+          },
+          {
+            "seq": 8,
+            "headHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "valid": true
+          }
+        ],
+        "findings": [
+          "checkpoint-mismatch at seq 8",
+          "unanchored: seq 4..9"
+        ],
+        "exitCode": 1
+      },
+      {
+        "name": "gap",
+        "description": "Row 6 deleted, nothing recomputed.",
+        "rows": [
+          {
+            "seq": 1,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:00:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0042\",\"description\":\"Laptop, grey, serial SYN-0001\"}",
+            "prevHash": "1d5303fe4696d4ebbd04b477c3cc3a4bbfaab0acae246f470ef6e59a2104a8f1",
+            "entryHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772"
+          },
+          {
+            "seq": 2,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:05:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T09:05:00.000000Z\",\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772",
+            "entryHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a"
+          },
+          {
+            "seq": 3,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T09:20:13.402117Z",
+            "payloadJson": "{\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"unit\":\"evidence-room\"}",
+            "prevHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a",
+            "entryHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8"
+          },
+          {
+            "seq": 4,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T14:00:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-14T14:00:30.000000Z\",\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\",\"toId\":\"analyst-dee\",\"toKind\":\"person\"}",
+            "prevHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "entryHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd"
+          },
+          {
+            "seq": 5,
+            "formatVersion": 1,
+            "kind": "HandoverExpired",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "system:expiry",
+            "occurredAt": "2026-03-14T14:00:30.000412Z",
+            "payloadJson": "{\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\"}",
+            "prevHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd",
+            "entryHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93"
+          },
+          {
+            "seq": 7,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:12:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:12:00.000000Z\",\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"toId\":\"forensic-lab\",\"toKind\":\"unit\"}",
+            "prevHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666",
+            "entryHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1"
+          },
+          {
+            "seq": 8,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:13:30.500000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:13:30.500000Z\",\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1",
+            "entryHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872"
+          },
+          {
+            "seq": 9,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "analyst-dee",
+            "occurredAt": "2026-03-14T15:40:02.000001Z",
+            "payloadJson": "{\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"unit\":\"forensic-lab\"}",
+            "prevHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "entryHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489"
+          },
+          {
+            "seq": 10,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:41:00.000000Z",
+            "payloadJson": "{\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"unit\":\"evidence-room\"}",
+            "prevHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489",
+            "entryHash": "bed3063a65d82a3ae54924c5e3ba27997b26809c3794953417d98213b2774b20"
+          }
+        ],
+        "checkpoints": [
+          {
+            "seq": 3,
+            "headHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "valid": true
+          },
+          {
+            "seq": 8,
+            "headHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "valid": true
+          }
+        ],
+        "findings": [
+          "missing seq 6",
+          "unverifiable: checkpoint seq 8 (first damage at seq 6)",
+          "unanchored: seq 4..10"
+        ],
+        "exitCode": 1
+      },
+      {
+        "name": "reordered",
+        "description": "Rows 6 and 7 swapped their seq numbers; stored hashes kept.",
+        "rows": [
+          {
+            "seq": 1,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:00:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0042\",\"description\":\"Laptop, grey, serial SYN-0001\"}",
+            "prevHash": "1d5303fe4696d4ebbd04b477c3cc3a4bbfaab0acae246f470ef6e59a2104a8f1",
+            "entryHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772"
+          },
+          {
+            "seq": 2,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:05:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T09:05:00.000000Z\",\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772",
+            "entryHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a"
+          },
+          {
+            "seq": 3,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T09:20:13.402117Z",
+            "payloadJson": "{\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"unit\":\"evidence-room\"}",
+            "prevHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a",
+            "entryHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8"
+          },
+          {
+            "seq": 4,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T14:00:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-14T14:00:30.000000Z\",\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\",\"toId\":\"analyst-dee\",\"toKind\":\"person\"}",
+            "prevHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "entryHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd"
+          },
+          {
+            "seq": 5,
+            "formatVersion": 1,
+            "kind": "HandoverExpired",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "system:expiry",
+            "occurredAt": "2026-03-14T14:00:30.000412Z",
+            "payloadJson": "{\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\"}",
+            "prevHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd",
+            "entryHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93"
+          },
+          {
+            "seq": 6,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:12:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:12:00.000000Z\",\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"toId\":\"forensic-lab\",\"toKind\":\"unit\"}",
+            "prevHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666",
+            "entryHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1"
+          },
+          {
+            "seq": 7,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:10:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0043\",\"description\":\"Phone, black, serial SYN-0002\"}",
+            "prevHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93",
+            "entryHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666"
+          },
+          {
+            "seq": 8,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:13:30.500000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:13:30.500000Z\",\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1",
+            "entryHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872"
+          },
+          {
+            "seq": 9,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "analyst-dee",
+            "occurredAt": "2026-03-14T15:40:02.000001Z",
+            "payloadJson": "{\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"unit\":\"forensic-lab\"}",
+            "prevHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "entryHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489"
+          },
+          {
+            "seq": 10,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:41:00.000000Z",
+            "payloadJson": "{\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"unit\":\"evidence-room\"}",
+            "prevHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489",
+            "entryHash": "bed3063a65d82a3ae54924c5e3ba27997b26809c3794953417d98213b2774b20"
+          }
+        ],
+        "checkpoints": [
+          {
+            "seq": 3,
+            "headHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "valid": true
+          },
+          {
+            "seq": 8,
+            "headHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "valid": true
+          }
+        ],
+        "findings": [
+          "link-broken at seq 6",
+          "unverifiable: checkpoint seq 8 (first damage at seq 6)",
+          "unanchored: seq 4..10"
+        ],
+        "exitCode": 1
+      },
+      {
+        "name": "duplicate-seq",
+        "description": "A forged, internally consistent second row with seq 4 after the original.",
+        "rows": [
+          {
+            "seq": 1,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:00:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0042\",\"description\":\"Laptop, grey, serial SYN-0001\"}",
+            "prevHash": "1d5303fe4696d4ebbd04b477c3cc3a4bbfaab0acae246f470ef6e59a2104a8f1",
+            "entryHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772"
+          },
+          {
+            "seq": 2,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:05:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T09:05:00.000000Z\",\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772",
+            "entryHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a"
+          },
+          {
+            "seq": 3,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T09:20:13.402117Z",
+            "payloadJson": "{\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"unit\":\"evidence-room\"}",
+            "prevHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a",
+            "entryHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8"
+          },
+          {
+            "seq": 4,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T14:00:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-14T14:00:30.000000Z\",\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\",\"toId\":\"analyst-dee\",\"toKind\":\"person\"}",
+            "prevHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "entryHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd"
+          },
+          {
+            "seq": 4,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-eve",
+            "occurredAt": "2026-03-14T14:00:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-14T14:00:30.000000Z\",\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\",\"toId\":\"analyst-dee\",\"toKind\":\"person\"}",
+            "prevHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "entryHash": "700b94a8bfd5ce7496a2f68af9e4e2cb600ec0668f5cfa781b97943df595ee4e"
+          },
+          {
+            "seq": 5,
+            "formatVersion": 1,
+            "kind": "HandoverExpired",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "system:expiry",
+            "occurredAt": "2026-03-14T14:00:30.000412Z",
+            "payloadJson": "{\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\"}",
+            "prevHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd",
+            "entryHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93"
+          },
+          {
+            "seq": 6,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:10:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0043\",\"description\":\"Phone, black, serial SYN-0002\"}",
+            "prevHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93",
+            "entryHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666"
+          },
+          {
+            "seq": 7,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:12:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:12:00.000000Z\",\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"toId\":\"forensic-lab\",\"toKind\":\"unit\"}",
+            "prevHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666",
+            "entryHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1"
+          },
+          {
+            "seq": 8,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:13:30.500000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:13:30.500000Z\",\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1",
+            "entryHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872"
+          },
+          {
+            "seq": 9,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "analyst-dee",
+            "occurredAt": "2026-03-14T15:40:02.000001Z",
+            "payloadJson": "{\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"unit\":\"forensic-lab\"}",
+            "prevHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "entryHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489"
+          },
+          {
+            "seq": 10,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:41:00.000000Z",
+            "payloadJson": "{\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"unit\":\"evidence-room\"}",
+            "prevHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489",
+            "entryHash": "bed3063a65d82a3ae54924c5e3ba27997b26809c3794953417d98213b2774b20"
+          }
+        ],
+        "checkpoints": [
+          {
+            "seq": 3,
+            "headHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "valid": true
+          },
+          {
+            "seq": 8,
+            "headHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "valid": true
+          }
+        ],
+        "findings": [
+          "link-broken at seq 4",
+          "unverifiable: checkpoint seq 8 (first damage at seq 4)",
+          "unanchored: seq 4..10"
+        ],
+        "exitCode": 1
+      },
+      {
+        "name": "duplicate-seq-forged-first",
+        "description": "Same as duplicate-seq with the forged row read first.",
+        "rows": [
+          {
+            "seq": 1,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:00:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0042\",\"description\":\"Laptop, grey, serial SYN-0001\"}",
+            "prevHash": "1d5303fe4696d4ebbd04b477c3cc3a4bbfaab0acae246f470ef6e59a2104a8f1",
+            "entryHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772"
+          },
+          {
+            "seq": 2,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:05:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T09:05:00.000000Z\",\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772",
+            "entryHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a"
+          },
+          {
+            "seq": 3,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T09:20:13.402117Z",
+            "payloadJson": "{\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"unit\":\"evidence-room\"}",
+            "prevHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a",
+            "entryHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8"
+          },
+          {
+            "seq": 4,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-eve",
+            "occurredAt": "2026-03-14T14:00:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-14T14:00:30.000000Z\",\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\",\"toId\":\"analyst-dee\",\"toKind\":\"person\"}",
+            "prevHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "entryHash": "700b94a8bfd5ce7496a2f68af9e4e2cb600ec0668f5cfa781b97943df595ee4e"
+          },
+          {
+            "seq": 4,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T14:00:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-14T14:00:30.000000Z\",\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\",\"toId\":\"analyst-dee\",\"toKind\":\"person\"}",
+            "prevHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "entryHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd"
+          },
+          {
+            "seq": 5,
+            "formatVersion": 1,
+            "kind": "HandoverExpired",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "system:expiry",
+            "occurredAt": "2026-03-14T14:00:30.000412Z",
+            "payloadJson": "{\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\"}",
+            "prevHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd",
+            "entryHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93"
+          },
+          {
+            "seq": 6,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:10:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0043\",\"description\":\"Phone, black, serial SYN-0002\"}",
+            "prevHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93",
+            "entryHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666"
+          },
+          {
+            "seq": 7,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:12:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:12:00.000000Z\",\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"toId\":\"forensic-lab\",\"toKind\":\"unit\"}",
+            "prevHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666",
+            "entryHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1"
+          },
+          {
+            "seq": 8,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:13:30.500000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:13:30.500000Z\",\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1",
+            "entryHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872"
+          },
+          {
+            "seq": 9,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "analyst-dee",
+            "occurredAt": "2026-03-14T15:40:02.000001Z",
+            "payloadJson": "{\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"unit\":\"forensic-lab\"}",
+            "prevHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "entryHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489"
+          },
+          {
+            "seq": 10,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:41:00.000000Z",
+            "payloadJson": "{\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"unit\":\"evidence-room\"}",
+            "prevHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489",
+            "entryHash": "bed3063a65d82a3ae54924c5e3ba27997b26809c3794953417d98213b2774b20"
+          }
+        ],
+        "checkpoints": [
+          {
+            "seq": 3,
+            "headHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "valid": true
+          },
+          {
+            "seq": 8,
+            "headHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "valid": true
+          }
+        ],
+        "findings": [
+          "link-broken at seq 4",
+          "unverifiable: checkpoint seq 8 (first damage at seq 4)",
+          "unanchored: seq 4..10"
+        ],
+        "exitCode": 1
+      },
+      {
+        "name": "non-canonical-payload",
+        "description": "Payload text of seq 4 with a space after the first colon.",
+        "rows": [
+          {
+            "seq": 1,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:00:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0042\",\"description\":\"Laptop, grey, serial SYN-0001\"}",
+            "prevHash": "1d5303fe4696d4ebbd04b477c3cc3a4bbfaab0acae246f470ef6e59a2104a8f1",
+            "entryHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772"
+          },
+          {
+            "seq": 2,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:05:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T09:05:00.000000Z\",\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772",
+            "entryHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a"
+          },
+          {
+            "seq": 3,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T09:20:13.402117Z",
+            "payloadJson": "{\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"unit\":\"evidence-room\"}",
+            "prevHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a",
+            "entryHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8"
+          },
+          {
+            "seq": 4,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T14:00:00.000000Z",
+            "payloadJson": "{\"expiresAt\": \"2026-03-14T14:00:30.000000Z\",\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\",\"toId\":\"analyst-dee\",\"toKind\":\"person\"}",
+            "prevHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "entryHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd"
+          },
+          {
+            "seq": 5,
+            "formatVersion": 1,
+            "kind": "HandoverExpired",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "system:expiry",
+            "occurredAt": "2026-03-14T14:00:30.000412Z",
+            "payloadJson": "{\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\"}",
+            "prevHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd",
+            "entryHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93"
+          },
+          {
+            "seq": 6,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:10:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0043\",\"description\":\"Phone, black, serial SYN-0002\"}",
+            "prevHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93",
+            "entryHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666"
+          },
+          {
+            "seq": 7,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:12:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:12:00.000000Z\",\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"toId\":\"forensic-lab\",\"toKind\":\"unit\"}",
+            "prevHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666",
+            "entryHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1"
+          },
+          {
+            "seq": 8,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:13:30.500000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:13:30.500000Z\",\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1",
+            "entryHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872"
+          },
+          {
+            "seq": 9,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "analyst-dee",
+            "occurredAt": "2026-03-14T15:40:02.000001Z",
+            "payloadJson": "{\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"unit\":\"forensic-lab\"}",
+            "prevHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "entryHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489"
+          },
+          {
+            "seq": 10,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:41:00.000000Z",
+            "payloadJson": "{\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"unit\":\"evidence-room\"}",
+            "prevHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489",
+            "entryHash": "bed3063a65d82a3ae54924c5e3ba27997b26809c3794953417d98213b2774b20"
+          }
+        ],
+        "checkpoints": [
+          {
+            "seq": 3,
+            "headHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "valid": true
+          },
+          {
+            "seq": 8,
+            "headHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "valid": true
+          }
+        ],
+        "findings": [
+          "non-canonical payload at seq 4",
+          "unverifiable: checkpoint seq 8 (first damage at seq 4)",
+          "unanchored: seq 4..10"
+        ],
+        "exitCode": 1
+      },
+      {
+        "name": "bad-signature",
+        "description": "Checkpoint at 8 fails the validity check; it anchors nothing.",
+        "rows": [
+          {
+            "seq": 1,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:00:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0042\",\"description\":\"Laptop, grey, serial SYN-0001\"}",
+            "prevHash": "1d5303fe4696d4ebbd04b477c3cc3a4bbfaab0acae246f470ef6e59a2104a8f1",
+            "entryHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772"
+          },
+          {
+            "seq": 2,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "officer-ana",
+            "occurredAt": "2026-03-14T09:05:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T09:05:00.000000Z\",\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "c113dbd740bf263682217d39942ee6924abb76c01c646d7c7a5feb664074b772",
+            "entryHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a"
+          },
+          {
+            "seq": 3,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T09:20:13.402117Z",
+            "payloadJson": "{\"handoverId\":\"4f3e2d1c-0b9a-4877-8665-544332211000\",\"unit\":\"evidence-room\"}",
+            "prevHash": "2b2d7b9d4c44f86ef12bc0284b1f7be5a06082e1bcfe299d5c787e56aa7cb89a",
+            "entryHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8"
+          },
+          {
+            "seq": 4,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T14:00:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-14T14:00:30.000000Z\",\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\",\"toId\":\"analyst-dee\",\"toKind\":\"person\"}",
+            "prevHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "entryHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd"
+          },
+          {
+            "seq": 5,
+            "formatVersion": 1,
+            "kind": "HandoverExpired",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "system:expiry",
+            "occurredAt": "2026-03-14T14:00:30.000412Z",
+            "payloadJson": "{\"handoverId\":\"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d\"}",
+            "prevHash": "af8f4d3f36ac1466b0ea3ecbc48a6c9cb6c498085a5a6c92c65e9741e1454ccd",
+            "entryHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93"
+          },
+          {
+            "seq": 6,
+            "formatVersion": 1,
+            "kind": "ItemRegistered",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:10:00.000000Z",
+            "payloadJson": "{\"caseRef\":\"CASE-2026-0043\",\"description\":\"Phone, black, serial SYN-0002\"}",
+            "prevHash": "75afbd7fa2e2203cb50b9c188523f8e3094f8572ae7554846bdd5ec6fc1d3a93",
+            "entryHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666"
+          },
+          {
+            "seq": 7,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:12:00.000000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:12:00.000000Z\",\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"toId\":\"forensic-lab\",\"toKind\":\"unit\"}",
+            "prevHash": "30222951c5e9b2a50561dcc570227a9cda8c0f8675039301e19a366435dbf666",
+            "entryHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1"
+          },
+          {
+            "seq": 8,
+            "formatVersion": 1,
+            "kind": "HandoverRequested",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "officer-cas",
+            "occurredAt": "2026-03-14T15:13:30.500000Z",
+            "payloadJson": "{\"expiresAt\":\"2026-03-15T15:13:30.500000Z\",\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"toId\":\"evidence-room\",\"toKind\":\"unit\"}",
+            "prevHash": "29c876f7d7ecaba29545785a572e402da98fe06fd289d090ab74a3c351f6f0a1",
+            "entryHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872"
+          },
+          {
+            "seq": 9,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "0b5c7e2a-3f41-4c8e-9a6d-1e2f3a4b5c6d",
+            "actor": "analyst-dee",
+            "occurredAt": "2026-03-14T15:40:02.000001Z",
+            "payloadJson": "{\"handoverId\":\"5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819\",\"unit\":\"forensic-lab\"}",
+            "prevHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "entryHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489"
+          },
+          {
+            "seq": 10,
+            "formatVersion": 1,
+            "kind": "HandoverAccepted",
+            "itemId": "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5",
+            "actor": "clerk-ben",
+            "occurredAt": "2026-03-14T15:41:00.000000Z",
+            "payloadJson": "{\"handoverId\":\"d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60\",\"unit\":\"evidence-room\"}",
+            "prevHash": "844a3104879182f2a190d87b5cabcd7ed8fa957cfc094cc22cad6d8d9902e489",
+            "entryHash": "bed3063a65d82a3ae54924c5e3ba27997b26809c3794953417d98213b2774b20"
+          }
+        ],
+        "checkpoints": [
+          {
+            "seq": 3,
+            "headHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "valid": true
+          },
+          {
+            "seq": 8,
+            "headHash": "3232e9f7f04685701d1c108d0031ca81fbdcd60cafe66fbfddfccb869ca2f872",
+            "valid": false
+          }
+        ],
+        "findings": [
+          "bad-signature checkpoint seq 8",
+          "unanchored: seq 4..10"
+        ],
+        "exitCode": 1
+      },
+      {
+        "name": "empty-ledger-with-checkpoint",
+        "description": "All rows deleted; a checkpoint at 3 exists.",
+        "rows": [],
+        "checkpoints": [
+          {
+            "seq": 3,
+            "headHash": "6b77c0b0c2ee0755dacad4f58167ce2e51d84eaaaa991bb7f3d09c2f816f42a8",
+            "valid": true
+          }
+        ],
+        "findings": [
+          "checkpoint-mismatch at seq 3"
+        ],
+        "exitCode": 1
+      }
+    ]
+  }
 }

@@ -1,7 +1,7 @@
 # AGENTS.md
 
 custody-log: a tamper-evident chain of custody for evidence items (.NET 10, EF Core, SQL Server, Azure Service Bus, Aspire).
-Claim: only one eligible officer can accept a handover; an edit or deletion of history by someone with database access is detected and located; a full rewrite is detected up to the last signed checkpoint.
+Claim: only one eligible officer can accept a handover; the verifier locates the first damaged row, gap or broken link; detects truncation or a consistent rewrite when it conflicts with a signed checkpoint; entries after the last checkpoint are shown as unanchored.
 
 - `mise run verify`: every gate (format, build with warnings as errors, tests, ast-grep rules and canaries, actionlint, zizmor, gitleaks). Must exit 0 before you push.
 - `mise run proof <scenario|all> --seed N`: writes `proof/out/<sha>/<scenario>/<seed>/summary.json` (+ `cast.cast`).

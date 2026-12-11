@@ -44,7 +44,7 @@ Short records of decisions, spikes and rejected agent changes. Newest last withi
 - Decline follows the same `request-overdue` rule as accept.
 - A pending request blocks a new request for the item until it is resolved, also after `expiresAt` and before the expiry worker runs.
 - Person and unit ids match `^[A-Za-z0-9][A-Za-z0-9._@-]{0,127}$`; `:` is reserved for system actors such as `system:expiry`.
-- The verifier reports the first chain finding only, then every invalid checkpoint, the lowest mismatching checkpoint and the unanchored range. `unanchored` alone exits 0.
+- Verifier output order and anchoring: see "ADR: Verifier anchoring" below and docs/ledger-encoding.md section 9 (superseded the earlier one-line rule).
 
 ### ADR: Aspire 17 AppHost format and images (from spike 4)
 - The plan named `Aspire.AppHost.Sdk` 17; the 17.0.1 templates no longer use it. The AppHost is a `Microsoft.NET.Sdk` project with `Aspire.Hosting.AppHost` 17.0.1 and `aspire.config.json`; projects are added with `AddDotnetProject(name, path)` from `Aspire.Hosting.Dotnet`.
@@ -55,6 +55,22 @@ Short records of decisions, spikes and rejected agent changes. Newest last withi
 ### gate-guard startup failure
 - The first gate-guard versions ended in `startup_failure` on every `pull_request_target` event, while the same job ran normally under `pull_request`. The cause was not found. The workflow now uses the shape that runs in sibling repos (empty top-level permissions, job-level `pull-requests: read`, labels read through the API at run time) with this repo's path list.
 - The negative case (gated path, no label, exit 1) was shown once under `pull_request` on a throwaway PR. CI does not run deliberate failing gate PRs.
+
+### ADR: Verifier anchors checkpoints to the recomputed chain (review fixes)
+- **Decision:** a checkpoint at seq M is compared with the head at M recomputed from the columns of a prefix that passed the chain walk, never with a stored `entry_hash` alone. A checkpoint at or after the first damage is reported as `unverifiable: checkpoint seq M (first damage at seq D)` and anchors nothing; it counts as tampering (exit 1). Output order: chain finding, every `bad-signature`, the lowest `checkpoint-mismatch`, the lowest `unverifiable`, `unanchored`. This replaces the reporting line in "Contract details not fixed by the plan".
+- **Why:** with the stored hash, editing the actor of seq 2 and leaving all stored hashes in place still "matched" a checkpoint at 3, which overstated what was anchored.
+- **Claim:** the verifier locates the first damaged row, gap or broken link; detects truncation or a consistent rewrite when it conflicts with a signed checkpoint; entries after the last checkpoint are shown as unanchored. It does not locate every edit or deletion.
+
+### ADR: Read boundaries for verification and checkpoints
+- **Decision:** the verifier lists the checkpoints first, then reads the ledger from one consistent snapshot (one statement, or a transaction under `SNAPSHOT` isolation). A checkpoint is published only after its ledger transaction committed and only for a committed head.
+- **Why:** in any other order a healthy concurrent append looks like truncation (a checkpoint beyond the rows that were read), and a checkpoint over an uncommitted head can name a head that a rollback removed.
+
+### ADR: Ordinal identity comparisons
+- **Decision:** `sub`, person ids, unit ids and roles are compared ordinal and case-sensitive everywhere, including SQL: identity columns use the `Latin1_General_100_BIN2` collation or comparisons use an explicit `COLLATE`.
+- **Why:** the SQL Server default collation is case-insensitive, so `Clerk-Ben` could accept a handover addressed to `clerk-ben`, while the hashed `actor` would name a different person.
+
+### ADR: Canonical payload JSON whitespace wording
+- The canonical form has no whitespace between JSON tokens; whitespace inside strings is data. "No whitespace" in the payload ADR above means the same.
 
 ## Spikes
 

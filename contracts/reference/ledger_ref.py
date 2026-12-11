@@ -17,6 +17,7 @@ import json
 import re
 import struct
 import sys
+import unicodedata
 from pathlib import Path
 
 # --------------------------------------------------------------------------------------
@@ -377,6 +378,90 @@ def checkpoint_blob_name(seq: int) -> str:
 
 
 # --------------------------------------------------------------------------------------
+# Verifier (section 9)
+# --------------------------------------------------------------------------------------
+
+
+def _row_entry(row: dict) -> dict:
+    """LedgerEntry fields from a stored row; payload parsed from the canonical payload text."""
+    return {
+        "seq": row["seq"],
+        "formatVersion": row["formatVersion"],
+        "kind": row["kind"],
+        "itemId": row["itemId"],
+        "actor": row["actor"],
+        "occurredAt": row["occurredAt"],
+        "payload": json.loads(row["payloadJson"]),
+        "prevHash": row["prevHash"],
+    }
+
+
+def verify(rows: list[dict], checkpoints: list[dict]) -> list[str]:
+    """Verifier findings per section 9.
+
+    rows: stored ledger rows in seq order (one consistent snapshot), with the columns of section 7
+    in camelCase (`payloadJson` is the stored text). checkpoints: {"seq", "headHash", "valid"}, where
+    `valid` is the result of the section 8 validity check (signature, key, blob name, members).
+    """
+    chain_finding: str | None = None
+    damage: int | None = None  # seq of the first damage; rows before it form the verified prefix
+    recomputed: dict[int, str] = {}  # seq -> recomputed entry hash, verified prefix only
+    expected_seq, expected_prev = 1, GENESIS.hex()
+    for row in rows:
+        seq = row["seq"]
+        if seq > expected_seq:
+            chain_finding, damage = f"missing seq {expected_seq}", expected_seq
+            break
+        if seq < expected_seq:
+            chain_finding, damage = f"link-broken at seq {seq}", seq
+            break
+        if not is_canonical_payload_json(row["payloadJson"]):
+            chain_finding, damage = f"non-canonical payload at seq {seq}", seq
+            break
+        try:
+            h = entry_hash(_row_entry(row))
+        except CodecError:
+            chain_finding, damage = f"content-changed at seq {seq}", seq
+            break
+        if row["prevHash"] != expected_prev:
+            chain_finding, damage = f"link-broken at seq {seq}", seq
+            break
+        if h != row["entryHash"]:
+            chain_finding, damage = f"content-changed at seq {seq}", seq
+            break
+        recomputed[seq] = h
+        expected_seq, expected_prev = seq + 1, h
+
+    head = max((r["seq"] for r in rows), default=0)
+    bad: list[str] = []
+    mismatch: str | None = None
+    unverifiable: str | None = None
+    anchored = 0
+    for cp in sorted(checkpoints, key=lambda c: c["seq"]):
+        m = cp["seq"]
+        if not cp["valid"]:
+            bad.append(f"bad-signature checkpoint seq {m}")
+        elif damage is not None and m >= damage:
+            if unverifiable is None:
+                unverifiable = f"unverifiable: checkpoint seq {m} (first damage at seq {damage})"
+        elif recomputed.get(m) != cp["headHash"]:  # seq m missing (truncated) or a different head
+            if mismatch is None:
+                mismatch = f"checkpoint-mismatch at seq {m}"
+        else:
+            anchored = max(anchored, m)
+
+    failures = [f for f in [chain_finding, *bad, mismatch, unverifiable] if f is not None]
+    findings = failures if failures else ["ok"]
+    if head > anchored:
+        findings.append(f"unanchored: seq {anchored + 1}..{head}")
+    return findings
+
+
+def exit_code(findings: list[str]) -> int:
+    return 0 if findings[0] == "ok" else 1
+
+
+# --------------------------------------------------------------------------------------
 # Test vectors
 # --------------------------------------------------------------------------------------
 
@@ -385,6 +470,8 @@ ITEM_B = "7d1e9f30-2a4b-4c5d-8e6f-708192a3b4c5"
 HO_1 = "4f3e2d1c-0b9a-4877-8665-544332211000"
 HO_2 = "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
 HO_3 = "c0ffee00-1234-4abc-8def-0123456789ab"
+HO_4 = "5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70819"
+HO_5 = "d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f60"
 
 
 def _fake_prev(name: str) -> str:
@@ -483,6 +570,30 @@ def _single_vectors() -> list[tuple[str, str, dict]]:
             _entry("pre-epoch-timestamp", 10, "HandoverDeclined", ITEM_B, "clerk-ben",
                    "1969-12-31T23:59:59.999999Z", {"handoverId": HO_3}),
         ),
+        (
+            "description-nfc",
+            "U+00E9 precomposed (NFC). Same text as description-nfd after normalization; bytes and hash differ.",
+            _entry("description-nfc", 11, "ItemRegistered", ITEM_A, "officer-ana",
+                   "2026-03-14T09:40:00.000000Z", {"description": "Caf\u00e9", "caseRef": "CASE-1"}),
+        ),
+        (
+            "description-nfd",
+            "U+0065 followed by U+0301 (NFD). Must encode and hash differently from description-nfc.",
+            _entry("description-nfd", 11, "ItemRegistered", ITEM_A, "officer-ana",
+                   "2026-03-14T09:40:00.000000Z", {"description": "Cafe\u0301", "caseRef": "CASE-1"}),
+        ),
+        (
+            "min-timestamp",
+            "occurredAt at the minimum, 0001-01-01T00:00:00.000000Z (i64 -62135596800000000).",
+            _entry("min-timestamp", 12, "HandoverDeclined", ITEM_B, "clerk-ben",
+                   "0001-01-01T00:00:00.000000Z", {"handoverId": HO_3}),
+        ),
+        (
+            "max-timestamp",
+            "occurredAt at the maximum, 9999-12-31T23:59:59.999999Z (i64 253402300799999999).",
+            _entry("max-timestamp", 13, "HandoverDeclined", ITEM_B, "clerk-ben",
+                   "9999-12-31T23:59:59.999999Z", {"handoverId": HO_3}),
+        ),
     ]
 
 
@@ -505,6 +616,24 @@ def _chain_drafts() -> list[dict]:
         {"kind": "HandoverExpired", "itemId": ITEM_A, "actor": "system:expiry",
          "occurredAt": "2026-03-14T14:00:30.000412Z",
          "payload": {"handoverId": HO_2}},
+        # A second item interleaved with the first from seq 6 on: one global chain across items.
+        {"kind": "ItemRegistered", "itemId": ITEM_B, "actor": "officer-cas",
+         "occurredAt": "2026-03-14T15:10:00.000000Z",
+         "payload": {"caseRef": "CASE-2026-0043", "description": "Phone, black, serial SYN-0002"}},
+        {"kind": "HandoverRequested", "itemId": ITEM_A, "actor": "clerk-ben",
+         "occurredAt": "2026-03-14T15:12:00.000000Z",
+         "payload": {"handoverId": HO_4, "toKind": "unit", "toId": "forensic-lab",
+                     "expiresAt": "2026-03-15T15:12:00.000000Z"}},
+        {"kind": "HandoverRequested", "itemId": ITEM_B, "actor": "officer-cas",
+         "occurredAt": "2026-03-14T15:13:30.500000Z",
+         "payload": {"handoverId": HO_5, "toKind": "unit", "toId": "evidence-room",
+                     "expiresAt": "2026-03-15T15:13:30.500000Z"}},
+        {"kind": "HandoverAccepted", "itemId": ITEM_A, "actor": "analyst-dee",
+         "occurredAt": "2026-03-14T15:40:02.000001Z",
+         "payload": {"handoverId": HO_4, "unit": "forensic-lab"}},
+        {"kind": "HandoverAccepted", "itemId": ITEM_B, "actor": "clerk-ben",
+         "occurredAt": "2026-03-14T15:41:00.000000Z",
+         "payload": {"handoverId": HO_5, "unit": "evidence-room"}},
     ]
 
 
@@ -562,6 +691,7 @@ def _invalid_vectors() -> list[dict]:
         ("actor-overlong-utf8", with_parts(p2=_s(b"clerk\xc0\xaf")), "invalid-utf8"),
         ("actor-utf8-surrogate", with_parts(p2=_s(b"clerk\xed\xa0\x80")), "invalid-utf8"),
         ("timestamp-out-of-range", with_parts(p3=_i64(MAX_MICROS + 1)), "bad-timestamp"),
+        ("timestamp-below-min", with_parts(p3=_i64(MIN_MICROS - 1)), "bad-timestamp"),
         ("too-many-pairs", with_parts(p4=_u32(65)), "too-many-pairs"),
         ("key-empty", with_parts(p5=_s(b"")), "empty-field"),
         ("key-too-long", with_parts(p5=_s(b"k" * 65)), "too-long"),
@@ -635,6 +765,125 @@ def _non_canonical_json() -> list[dict]:
     return [{"name": n, "text": t} for n, t in cases]
 
 
+def _row(e: dict) -> dict:
+    """Stored ledger row (section 7, camelCase) for a chain entry."""
+    return {
+        "seq": e["seq"],
+        "formatVersion": e["formatVersion"],
+        "kind": e["kind"],
+        "itemId": e["itemId"],
+        "actor": e["actor"],
+        "occurredAt": e["occurredAt"],
+        "payloadJson": canonical_payload_json(e["payload"]),
+        "prevHash": e["prevHash"],
+        "entryHash": e["entryHash"],
+    }
+
+
+CHECKPOINT_SEQS = (3, 8)
+
+
+def _verifier_cases(chain: list[dict]) -> list[dict]:
+    drafts = _chain_drafts()
+    rows = [_row(e) for e in chain]
+    cps = [{"seq": m, "headHash": chain[m - 1]["entryHash"], "valid": True} for m in CHECKPOINT_SEQS]
+
+    def edited(seq: int, **cols) -> list[dict]:
+        out = [dict(r) for r in rows]
+        out[seq - 1].update(cols)
+        return out
+
+    # Row 8 edited and its own entry hash recomputed; rows after it untouched.
+    own_hash = edited(8, actor="officer-eve")
+    own_hash[7]["entryHash"] = entry_hash(_row_entry(own_hash[7]))
+
+    # Consistent rewrite from seq 2: actor changed, every hash from seq 2 on recomputed.
+    rewritten = [dict(d) for d in drafts]
+    rewritten[1]["actor"] = "officer-eve"
+
+    # Entry 5 deleted, later entries renumbered and the chain recomputed: 9 consistent rows.
+    deleted_rewrite = drafts[:4] + drafts[5:]
+
+    # Rows 6 and 7 swap seq numbers; stored hashes kept.
+    reordered = [dict(r) for r in rows]
+    reordered[5], reordered[6] = {**rows[6], "seq": 6}, {**rows[5], "seq": 7}
+
+    # A second, internally consistent row with seq 4 (only possible with constraints dropped).
+    forged = build_chain(drafts[:3] + [{**drafts[3], "actor": "officer-eve"}])[3]
+
+    non_canonical = edited(4, payloadJson=rows[3]["payloadJson"].replace(":", ": ", 1))
+
+    cases = [
+        ("unanchored-only", "Intact chain of 10, checkpoints at 3 and 8: ok, seq 9..10 not yet anchored.",
+         rows, cps),
+        ("fully-anchored", "Intact chain with a checkpoint at the head.",
+         rows, cps + [{"seq": 10, "headHash": chain[9]["entryHash"], "valid": True}]),
+        ("empty-ledger", "No rows, no checkpoints.", [], []),
+        ("actor-edited-hashes-untouched",
+         "Actor of seq 2 edited, stored hashes left as they were. The checkpoint at 3 still equals the "
+         "stored entryHash of seq 3, but it cannot anchor a chain that is broken at 2: not ok.",
+         edited(2, actor="officer-eve"), cps),
+        ("edited-own-hash-recomputed",
+         "Seq 8 edited and its own entryHash recomputed: the link to seq 9 breaks, and the checkpoint at 8 "
+         "differs from the recomputed head at 8 of a prefix that is valid up to 8.",
+         own_hash, cps),
+        ("truncated-tail", "Rows 8..10 deleted. The chain walk passes; the checkpoint at 8 has no row.",
+         rows[:7], cps),
+        ("consistent-full-rewrite",
+         "Seq 2 changed and every hash from seq 2 on recomputed. The chain walk passes; the lowest "
+         "mismatching checkpoint is reported.",
+         [_row(e) for e in build_chain(rewritten)], cps),
+        ("deleted-and-rewritten",
+         "Seq 5 deleted, later entries renumbered and the chain recomputed (9 rows). The prefix up to the "
+         "checkpoint at 3 is unchanged; the checkpoint at 8 mismatches.",
+         [_row(e) for e in build_chain(deleted_rewrite)], cps),
+        ("gap", "Row 6 deleted, nothing recomputed.", rows[:5] + rows[6:], cps),
+        ("reordered", "Rows 6 and 7 swapped their seq numbers; stored hashes kept.", reordered, cps),
+        ("duplicate-seq", "A forged, internally consistent second row with seq 4 after the original.",
+         rows[:4] + [_row(forged)] + rows[4:], cps),
+        ("duplicate-seq-forged-first", "Same as duplicate-seq with the forged row read first.",
+         rows[:3] + [_row(forged)] + rows[3:], cps),
+        ("non-canonical-payload", "Payload text of seq 4 with a space after the first colon.",
+         non_canonical, cps),
+        ("bad-signature", "Checkpoint at 8 fails the validity check; it anchors nothing.",
+         rows, [cps[0], {**cps[1], "valid": False}]),
+        ("empty-ledger-with-checkpoint", "All rows deleted; a checkpoint at 3 exists.", [], cps[:1]),
+    ]
+    out = []
+    for name, description, case_rows, case_cps in cases:
+        findings = verify(case_rows, case_cps)
+        out.append({"name": name, "description": description, "rows": case_rows, "checkpoints": case_cps,
+                    "findings": findings, "exitCode": exit_code(findings)})
+    return out
+
+
+EXPECTED_FINDINGS = {
+    "unanchored-only": ["ok", "unanchored: seq 9..10"],
+    "fully-anchored": ["ok"],
+    "empty-ledger": ["ok"],
+    "actor-edited-hashes-untouched": ["content-changed at seq 2",
+                                      "unverifiable: checkpoint seq 3 (first damage at seq 2)",
+                                      "unanchored: seq 1..10"],
+    "edited-own-hash-recomputed": ["link-broken at seq 9", "checkpoint-mismatch at seq 8",
+                                   "unanchored: seq 4..10"],
+    "truncated-tail": ["checkpoint-mismatch at seq 8", "unanchored: seq 4..7"],
+    "consistent-full-rewrite": ["checkpoint-mismatch at seq 3", "unanchored: seq 1..10"],
+    "deleted-and-rewritten": ["checkpoint-mismatch at seq 8", "unanchored: seq 4..9"],
+    "gap": ["missing seq 6", "unverifiable: checkpoint seq 8 (first damage at seq 6)", "unanchored: seq 4..10"],
+    "reordered": ["link-broken at seq 6", "unverifiable: checkpoint seq 8 (first damage at seq 6)",
+                  "unanchored: seq 4..10"],
+    "duplicate-seq": ["link-broken at seq 4", "unverifiable: checkpoint seq 8 (first damage at seq 4)",
+                      "unanchored: seq 4..10"],
+    "duplicate-seq-forged-first": ["link-broken at seq 4",
+                                   "unverifiable: checkpoint seq 8 (first damage at seq 4)",
+                                   "unanchored: seq 4..10"],
+    "non-canonical-payload": ["non-canonical payload at seq 4",
+                              "unverifiable: checkpoint seq 8 (first damage at seq 4)", "unanchored: seq 4..10"],
+    "bad-signature": ["bad-signature checkpoint seq 8", "unanchored: seq 4..10"],
+    "empty-ledger-with-checkpoint": ["checkpoint-mismatch at seq 3"],
+}
+
+
 def _vector(name: str, description: str, e: dict) -> dict:
     enc = encode(e)
     h = hashlib.sha256(enc).hexdigest()
@@ -670,36 +919,65 @@ def build_vectors() -> dict:
             "entryHash": e["entryHash"],
         })
 
-    cp_seq = 3
-    cp_head = chain[cp_seq - 1]["entryHash"]
-    cp_key = "local-dev-1"
-    cp_at = "2026-03-14T10:42:00.000000Z"
-    signed = checkpoint_signed_bytes(cp_seq, cp_head, cp_key, cp_at)
-
-    return {
-        "spec": "docs/ledger-encoding.md",
-        "formatVersion": FORMAT_VERSION,
-        "generator": "contracts/reference/ledger_ref.py",
-        "genesis": {"input": GENESIS_INPUT.decode("ascii"), "hash": GENESIS.hex()},
-        "vectors": [_vector(*v) for v in _single_vectors()],
-        "chain": {
-            "description": "Five entries of one item: register, request to unit, accept, request to person, expire.",
-            "entries": chain_out,
-            "headSeq": len(chain),
-            "headHash": chain[-1]["entryHash"],
-        },
-        "checkpoint": {
-            "description": "Checkpoint over chain seq 3. Signature and keys are out of scope for vectors.",
+    def checkpoint(description: str, cp_seq: int, cp_at: str) -> dict:
+        cp_head = chain[cp_seq - 1]["entryHash"]
+        cp_key = "local-dev-1"
+        signed = checkpoint_signed_bytes(cp_seq, cp_head, cp_key, cp_at)
+        return {
+            "description": description,
             "blobName": checkpoint_blob_name(cp_seq),
             "fields": {"formatVersion": FORMAT_VERSION, "seq": cp_seq, "headHash": cp_head,
                        "keyId": cp_key, "signedAt": cp_at},
             "signedAtMicros": parse_timestamp(cp_at),
             "signedBytesHex": signed.hex(),
             "signedBytesSha256": hashlib.sha256(signed).hexdigest(),
+        }
+
+    singles = [_vector(*v) for v in _single_vectors()]
+    by_name = {v["name"]: v for v in singles}
+    nfc, nfd = by_name["description-nfc"], by_name["description-nfd"]
+    assert nfc["encodingHex"] != nfd["encodingHex"] and nfc["entryHash"] != nfd["entryHash"]
+    assert unicodedata.normalize("NFC", nfd["entry"]["payload"]["description"]) == \
+        nfc["entry"]["payload"]["description"]
+    assert by_name["min-timestamp"]["occurredAtMicros"] == MIN_MICROS
+    assert by_name["max-timestamp"]["occurredAtMicros"] == MAX_MICROS
+
+    assert {e["itemId"] for e in chain[:CHECKPOINT_SEQS[1]]} == {ITEM_A, ITEM_B}
+    cases = _verifier_cases(chain)
+    assert {c["name"]: c["findings"] for c in cases} == EXPECTED_FINDINGS
+
+    return {
+        "spec": "docs/ledger-encoding.md",
+        "formatVersion": FORMAT_VERSION,
+        "generator": "contracts/reference/ledger_ref.py",
+        "genesis": {"input": GENESIS_INPUT.decode("ascii"), "hash": GENESIS.hex()},
+        "vectors": singles,
+        "chain": {
+            "description": "Ten entries of two items in one global chain. Seq 1..5: item A registered, request to "
+                           "a unit, accepted, request to a person, expired. From seq 6 item B and item A "
+                           "interleave: B registered, A requested to a unit, B requested to a unit, A accepted, "
+                           "B accepted.",
+            "entries": chain_out,
+            "headSeq": len(chain),
+            "headHash": chain[-1]["entryHash"],
         },
+        "checkpoint": checkpoint(
+            "Checkpoint over chain seq 3. Signature and keys are out of scope for vectors.",
+            3, "2026-03-14T10:42:00.000000Z"),
+        "crossoverCheckpoint": checkpoint(
+            "Checkpoint over chain seq 8, after items A and B interleave: one head covers both items.",
+            8, "2026-03-14T16:00:00.000000Z"),
         "invalidDecode": _invalid_vectors(),
         "invalidEncode": _encode_rejects(),
         "nonCanonicalPayloadJson": _non_canonical_json(),
+        "verifier": {
+            "description": "Verifier cases (section 9): stored rows in read order and checkpoints -> findings, "
+                           "one per output line, and the exit code. Rows use the ledger columns in camelCase "
+                           "with payloadJson as the stored text. `valid` stands for the section 8 validity "
+                           "check (signatures are out of scope for vectors). Unless noted, rows derive from "
+                           "the chain above and the checkpoints are its heads at seq 3 and 8.",
+            "cases": cases,
+        },
     }
 
 

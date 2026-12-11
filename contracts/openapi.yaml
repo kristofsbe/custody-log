@@ -10,11 +10,15 @@ info:
     - Every change is appended to one global, hash-chained ledger (see `docs/ledger-encoding.md`).
     - All date-times are UTC in the form `YYYY-MM-DDTHH:MM:SS.ffffffZ` (always six fractional digits).
     - All ids are lowercase UUIDs; path parameters are matched case-insensitively.
+      Person ids, unit ids and roles are not: they are compared ordinal and case-sensitive (see the
+      `bearer` security scheme).
     - Time-dependent rules (`expiresAt`, overdue accepts) use the database clock, not the API host clock.
     - Errors are RFC 9457 problem details (`application/problem+json`) with a stable `type` URN of the form
       `urn:custody-log:problem:<name>`. Clients branch on `type`, never on `title` or `detail`.
     - Requests without a valid token get `401` with a `WWW-Authenticate: Bearer` header and no body.
-    - Expiry is not an endpoint: a worker appends `HandoverExpired` with actor `system:expiry`.
+    - Expiry is not an endpoint. The request transaction writes an expiry outbox row; after commit a
+      dispatcher schedules a Service Bus message, and the idempotent expiry handler appends
+      `HandoverExpired` with actor `system:expiry` if the request is still pending.
       Checkpoints are written by a worker to blob storage and are not exposed by this API.
   license:
     name: MIT
@@ -113,8 +117,12 @@ paths:
         pending request (`active-request-exists` otherwise); a request stays pending until it is accepted,
         declined or expired by the expiry worker, also when `expiresAt` has passed.
         `expiresAt` = database clock + `expiresInSeconds`, truncated to microseconds.
-        Appends `HandoverRequested` (payload `handoverId`, `toKind`, `toId`, `expiresAt`) and schedules
-        the expiry in the same transaction. A request to the caller themselves is a validation error.
+        One SQL transaction writes the request, appends `HandoverRequested` (payload `handoverId`,
+        `toKind`, `toId`, `expiresAt`) and writes an expiry outbox row. No message broker is called inside
+        that transaction: after commit a dispatcher reads the outbox row and schedules a Service Bus
+        message for `expiresAt`. The expiry handler is idempotent: a resolved request, a duplicate or a
+        redelivered message is a no-op, so a message scheduled twice never appends twice.
+        A request to the caller themselves is a validation error.
       parameters:
         - $ref: '#/components/parameters/ItemId'
       requestBody:
@@ -169,7 +177,8 @@ paths:
       summary: Accept a handover
       description: |
         Eligible callers: for a request to a person, the caller's `sub` equals `to.id`; for a request to a
-        unit, the caller has a `unit` claim equal to `to.id`. The sender is never eligible.
+        unit, the caller has a `unit` claim equal to `to.id`. Equality is ordinal and case-sensitive. The
+        sender is never eligible.
         Others get `not-eligible`.
 
         Checks run in this order: `not-found`, `not-eligible`, `already-resolved`, `request-overdue`
@@ -324,6 +333,11 @@ components:
           accept/decline time to decide eligibility for requests to a unit. Values that do not match the
           unit id pattern are ignored.
         - `role` (optional, repeated): `auditor` grants read access to `/ledger` and `/ledger/head`.
+
+        All comparisons of `sub`, person ids, unit ids and roles are ordinal and case-sensitive (no
+        culture, no case folding, no Unicode normalization): `Clerk-Ben` is not `clerk-ben`, `Auditor` is
+        not `auditor`. In SQL Server the columns that hold these values use
+        the binary collation `Latin1_General_100_BIN2` (or comparisons use an explicit `COLLATE`).
 
         Locally, tokens come from `dotnet user-jwts`.
   parameters:
