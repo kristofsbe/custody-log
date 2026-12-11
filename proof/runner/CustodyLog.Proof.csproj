@@ -2,6 +2,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>CustodyLog.Proof</RootNamespace>
+    <!-- Microsoft.Data.SqlClient refuses to open connections in invariant globalization mode. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
 
   <!-- Scenarios live in proof/scenarios (gate-guarded path) and are compiled into the runner. -->
@@ -20,7 +22,22 @@
     <Compile Include="..\..\lint\canaries\Proof\**\*.cs" LinkBase="canaries" />
   </ItemGroup>
 
+  <!--
+    The stack scenarios start the containers through the test fixtures, host the API (in memory) and the worker
+    in this process, and run `custody` as a child process.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+    <PackageReference Include="OpenTelemetry.Exporter.InMemory" />
+    <PackageReference Include="Azure.Storage.Blobs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\core\CustodyLog.Core\CustodyLog.Core.csproj" />
+    <ProjectReference Include="..\..\app\CustodyLog.Api\CustodyLog.Api.csproj" />
+    <ProjectReference Include="..\..\app\CustodyLog.Worker\CustodyLog.Worker.csproj" />
+    <ProjectReference Include="..\..\app\CustodyLog.Cli\CustodyLog.Cli.csproj" />
+    <ProjectReference Include="..\..\tests\CustodyLog.Testing\CustodyLog.Testing.csproj" />
   </ItemGroup>
 </Project>

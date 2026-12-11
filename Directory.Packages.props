@@ -47,6 +47,11 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.SqlClient" Version="1.21.0" />
+  </ItemGroup>
+
+  <ItemGroup Label="Proof runner (trace scenario: spans kept in memory, written to trace.json)">
+    <PackageVersion Include="OpenTelemetry.Exporter.InMemory" Version="1.21.0" />
   </ItemGroup>
 
   <ItemGroup Label="AppHost (CustodyLog.AppHost.slnx only; never built by verify or CI)">

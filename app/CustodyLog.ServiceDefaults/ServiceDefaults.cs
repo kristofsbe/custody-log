@@ -26,7 +26,7 @@ public static class ServiceDefaultsExtensions
     private const string AzureActivitySourceSwitch = "Azure.Experimental.EnableActivitySource";
 
     /// <summary>
-    /// OpenTelemetry logs, metrics and traces (ASP.NET Core, HttpClient, runtime, the Azure SDK and
+    /// OpenTelemetry logs, metrics and traces (ASP.NET Core, HttpClient, SqlClient, runtime, the Azure SDK and
     /// <see cref="CustodyTelemetry.SourceName"/>), exported over OTLP when <c>OTEL_EXPORTER_OTLP_ENDPOINT</c>
     /// is configured (the Aspire dashboard sets it); plus a liveness health check named <c>self</c>.
     /// </summary>
@@ -64,6 +64,8 @@ public static class ServiceDefaultsExtensions
                             )
                     )
                     .AddHttpClientInstrumentation()
+                    // Database spans (EF Core runs on Microsoft.Data.SqlClient); query text only, never parameters.
+                    .AddSqlClientInstrumentation()
             );
 
         if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
