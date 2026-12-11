@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Scheduled handover expiry messages: schedule (never cancel) and consume. Knows nothing about the
+       database; the worker connects it to the expiry transaction. -->
+  <ItemGroup>
+    <PackageReference Include="Azure.Messaging.ServiceBus" />
+  </ItemGroup>
+</Project>

@@ -21,5 +21,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\core\CustodyLog.Core\CustodyLog.Core.csproj" />
     <ProjectReference Include="..\..\adapters\CustodyLog.Adapters.Sql\CustodyLog.Adapters.Sql.csproj" />
+    <ProjectReference Include="..\CustodyLog.ServiceDefaults\CustodyLog.ServiceDefaults.csproj" />
   </ItemGroup>
 </Project>
