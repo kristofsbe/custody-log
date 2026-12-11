@@ -1,0 +1,184 @@
+id: 003-ledger-append-only
+snapshots:
+  await db.Ledger.ExecuteDeleteAsync(ct);:
+    labels:
+    - source: db.Ledger.ExecuteDeleteAsync(ct)
+      style: primary
+      start: 6
+      end: 38
+    - source: ExecuteDeleteAsync
+      style: secondary
+      start: 16
+      end: 34
+    - source: db.Ledger
+      style: secondary
+      start: 6
+      end: 15
+    - source: db.Ledger.ExecuteDeleteAsync
+      style: secondary
+      start: 6
+      end: 34
+  "await db.Ledger.Where(e => e.Seq == 7).ExecuteUpdateAsync(s => s.SetProperty(e => e.Actor, \"x\"), ct);":
+    labels:
+    - source: >-
+        db.Ledger.Where(e => e.Seq == 7).ExecuteUpdateAsync(s => s.SetProperty(e =>
+        e.Actor, "x"), ct)
+      style: primary
+      start: 6
+      end: 100
+    - source: ExecuteUpdateAsync
+      style: secondary
+      start: 39
+      end: 57
+    - source: db.Ledger.Where(e => e.Seq == 7)
+      style: secondary
+      start: 6
+      end: 38
+    - source: db.Ledger.Where(e => e.Seq == 7).ExecuteUpdateAsync
+      style: secondary
+      start: 6
+      end: 57
+  context.Ledger.RemoveRange(rows);:
+    labels:
+    - source: context.Ledger.RemoveRange(rows)
+      style: primary
+      start: 0
+      end: 32
+    - source: RemoveRange
+      style: secondary
+      start: 15
+      end: 26
+    - source: context.Ledger
+      style: secondary
+      start: 0
+      end: 14
+    - source: context.Ledger.RemoveRange
+      style: secondary
+      start: 0
+      end: 26
+  db.Ledger.Attach(row);:
+    labels:
+    - source: db.Ledger.Attach(row)
+      style: primary
+      start: 0
+      end: 21
+    - source: Attach
+      style: secondary
+      start: 10
+      end: 16
+    - source: db.Ledger
+      style: secondary
+      start: 0
+      end: 9
+    - source: db.Ledger.Attach
+      style: secondary
+      start: 0
+      end: 16
+  db.Ledger.AttachRange(rows);:
+    labels:
+    - source: db.Ledger.AttachRange(rows)
+      style: primary
+      start: 0
+      end: 27
+    - source: AttachRange
+      style: secondary
+      start: 10
+      end: 21
+    - source: db.Ledger
+      style: secondary
+      start: 0
+      end: 9
+    - source: db.Ledger.AttachRange
+      style: secondary
+      start: 0
+      end: 21
+  db.Ledger.Remove(row);:
+    labels:
+    - source: db.Ledger.Remove(row)
+      style: primary
+      start: 0
+      end: 21
+    - source: Remove
+      style: secondary
+      start: 10
+      end: 16
+    - source: db.Ledger
+      style: secondary
+      start: 0
+      end: 9
+    - source: db.Ledger.Remove
+      style: secondary
+      start: 0
+      end: 16
+  db.Ledger.Update(row);:
+    labels:
+    - source: db.Ledger.Update(row)
+      style: primary
+      start: 0
+      end: 21
+    - source: Update
+      style: secondary
+      start: 10
+      end: 16
+    - source: db.Ledger
+      style: secondary
+      start: 0
+      end: 9
+    - source: db.Ledger.Update
+      style: secondary
+      start: 0
+      end: 16
+  db.Ledger.UpdateRange(rows);:
+    labels:
+    - source: db.Ledger.UpdateRange(rows)
+      style: primary
+      start: 0
+      end: 27
+    - source: UpdateRange
+      style: secondary
+      start: 10
+      end: 21
+    - source: db.Ledger
+      style: secondary
+      start: 0
+      end: 9
+    - source: db.Ledger.UpdateRange
+      style: secondary
+      start: 0
+      end: 21
+  db.Ledger.Where(e => e.Seq > 3).ExecuteDelete();:
+    labels:
+    - source: db.Ledger.Where(e => e.Seq > 3).ExecuteDelete()
+      style: primary
+      start: 0
+      end: 47
+    - source: ExecuteDelete
+      style: secondary
+      start: 32
+      end: 45
+    - source: db.Ledger.Where(e => e.Seq > 3)
+      style: secondary
+      start: 0
+      end: 31
+    - source: db.Ledger.Where(e => e.Seq > 3).ExecuteDelete
+      style: secondary
+      start: 0
+      end: 45
+  db.Set<LedgerRow>().Remove(row);:
+    labels:
+    - source: db.Set<LedgerRow>().Remove(row)
+      style: primary
+      start: 0
+      end: 31
+    - source: Remove
+      style: secondary
+      start: 20
+      end: 26
+    - source: db.Set<LedgerRow>()
+      style: secondary
+      start: 0
+      end: 19
+    - source: db.Set<LedgerRow>().Remove
+      style: secondary
+      start: 0
+      end: 26

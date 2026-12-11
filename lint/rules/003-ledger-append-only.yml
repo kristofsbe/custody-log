@@ -1,0 +1,27 @@
+id: 003-ledger-append-only
+language: csharp
+severity: error
+message: >-
+  Ledger rows are only ever added: no Update, Remove, Attach, ExecuteUpdate or ExecuteDelete on the
+  ledger set. Append through LedgerAppender; history is never changed.
+note: >-
+  Agents fix a wrong ledger row by updating or deleting it. The database denies UPDATE and DELETE to the
+  app role and a trigger blocks them; this rule stops the code before it gets there. Calls on the
+  DbContext itself (db.Remove(row)) cannot be told apart by syntax and are left to the database.
+files:
+  - adapters/**/*.cs
+  - app/**/*.cs
+  - core/**/*.cs
+  - proof/**/*.cs
+rule:
+  kind: invocation_expression
+  has:
+    field: function
+    kind: member_access_expression
+    all:
+      - has:
+          field: name
+          regex: ^(Update|UpdateRange|Remove|RemoveRange|Attach|AttachRange|ExecuteUpdate|ExecuteUpdateAsync|ExecuteDelete|ExecuteDeleteAsync)$
+      - has:
+          field: expression
+          regex: (\bLedger\b|Set<LedgerRow>)
