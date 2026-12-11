@@ -39,9 +39,10 @@ internal static class ScenarioCatalog
             Covers: ["proof/scenarios/Smoke.cs"],
             Assertions:
             [
-                "core hex of SHA-256('abc') matches FIPS 180-2",
-                "core hex round-trips seeded bytes",
-                "core hex rejects uppercase input",
+                "core encodes vector 'item-registered' to the reference encoding and entryHash",
+                "core appends the golden chain to the reference head hash",
+                "verifier: intact chain with checkpoints at 3 and 8",
+                "verifier locates a seeded edit of one row's actor",
             ]
         ),
     ];

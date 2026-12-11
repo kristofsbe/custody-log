@@ -1,0 +1,14 @@
+{
+  "stryker-config": {
+    "project": "CustodyLog.Core.csproj",
+    "test-projects": ["../tests/CustodyLog.Core.Tests/CustodyLog.Core.Tests.csproj"],
+    "test-runner": "mtp",
+    "configuration": "Release",
+    "mutation-level": "Complete",
+    "coverage-analysis": "perTest",
+    "reporters": ["progress", "html", "json", "markdown"],
+    "thresholds": { "high": 90, "low": 80, "break": 0 },
+    "ignore-methods": ["*Exception.ctor", "ArgumentNullException.ThrowIfNull"],
+    "additional-timeout": 10000
+  }
+}
