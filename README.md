@@ -113,7 +113,7 @@ custody verify (CLI)
 
 ## Mutation testing and static checks
 
-Stryker.NET 5.2.0 on `core/CustodyLog.Core` scored **93.79%** in `v0.1.0` (843 killed, 3 timeouts, 56 survived, 0 no coverage). The nightly and release workflows run `scripts/check-critical-mutants.sh` and fail if any of the 21 critical mutants in [gates/critical-mutants.json](gates/critical-mutants.json) survives or if the score drops below 90%. Accepted survivors are documented in [gates/critical-mutants.md](gates/critical-mutants.md).
+Stryker.NET 5.2.0 on `core/CustodyLog.Core` scored **93.79%** in `v0.1.0` (843 killed, 3 timeouts, 56 survived, 0 no coverage). The release workflow (and the manual `mutation` workflow) runs `scripts/check-critical-mutants.sh` and fail if any of the 21 critical mutants in [gates/critical-mutants.json](gates/critical-mutants.json) survives or if the score drops below 90%. Accepted survivors are documented in [gates/critical-mutants.md](gates/critical-mutants.md).
 
 Static ast-grep rules (each verified against failing canary fixtures in `mise run verify`):
 

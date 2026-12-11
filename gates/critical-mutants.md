@@ -2,7 +2,7 @@
 
 Stryker.NET 5.2.0 on `core/CustodyLog.Core` (config `core/stryker-config.json`, MTP runner). Each mutant below must be **killed**. A survivor here fails the gate, whatever the overall score.
 
-The gate itself reads `gates/critical-mutants.json`: the score floor (90 %) and each row below as one or more concrete Stryker mutants (file, mutator name, original and replacement code; the `row` member points to this table; `sites` is the number of places the same check must be found, default 1). A matched mutant must have status `Killed` exactly; Timeout fails. `scripts/check-critical-mutants.sh` runs it on the Stryker JSON report in the nightly and release workflows. Change both files together.
+The gate itself reads `gates/critical-mutants.json`: the score floor (90 %) and each row below as one or more concrete Stryker mutants (file, mutator name, original and replacement code; the `row` member points to this table; `sites` is the number of places the same check must be found, default 1). A matched mutant must have status `Killed` exactly; Timeout fails. `scripts/check-critical-mutants.sh` runs it on the Stryker JSON report in the release workflow and the manual `mutation` workflow. Change both files together.
 
 How it was run (properties run fewer iterations per seed under mutation, on a fixed seed):
 

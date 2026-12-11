@@ -57,7 +57,7 @@ All counts below match the TRX reports inside `proof-pack-v0.1.0.zip`.
 
 ## Mutation testing
 
-Stryker.NET 5.2.0 runs against `core/CustodyLog.Core` in the nightly and release workflows (`CUSTODY_PROPERTY_MAX_RUNS=300`, `CUSTODY_PROPERTY_SEED=42`).
+Stryker.NET 5.2.0 runs against `core/CustodyLog.Core` in the release workflow and the manual `mutation` workflow (`CUSTODY_PROPERTY_MAX_RUNS=300`, `CUSTODY_PROPERTY_SEED=42`).
 
 - **v0.1.0 score:** **93.79%** (843 killed, 3 timeouts, 56 survived, 0 no coverage; 846 detected of 902 valid mutants).
 - **Gate (`scripts/check-critical-mutants.sh`):** Fails if the score drops below **90%** or if any of the **21** critical mutant entries in [gates/critical-mutants.json](../gates/critical-mutants.json) is missing or survives. All 21 were killed in `v0.1.0` (covering gap detection, duplicate-seq checks, `prevHash` comparison, stored-vs-recomputed hash checks, checkpoint anchoring, field byte limits, UTF-8 key order, canonical JSON escaping, the overdue `>=` boundary, sender ineligibility, and the pending-status guard).
