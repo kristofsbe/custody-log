@@ -50,8 +50,9 @@ internal sealed class ExpiryConsumerService(ExpiryConsumer consumer) : IHostedSe
 }
 
 /// <summary>
-/// Runs the checkpoint job at start and then every <c>CheckpointIntervalSeconds</c>. The job signs only a
-/// committed head and refuses to sign over a ledger that conflicts with the latest checkpoint.
+/// Runs the checkpoint job at start and then every <c>CheckpointIntervalSeconds</c>. The job verifies the
+/// committed ledger and the existing checkpoints first and signs only when the verifier reports nothing but
+/// <c>unanchored</c>.
 /// </summary>
 internal sealed partial class CheckpointScheduler(
     CheckpointJob job,
@@ -78,10 +79,15 @@ internal sealed partial class CheckpointScheduler(
             var run = await job.RunOnceAsync(cancellationToken);
             activity?.SetTag("custody.outcome", run.Outcome.ToString());
             activity?.SetTag("custody.head_seq", run.Head.Seq);
-            if (run.Outcome == CheckpointOutcome.Conflict)
+            if (run.Outcome == CheckpointOutcome.VerificationFailed)
             {
-                activity?.SetStatus(System.Diagnostics.ActivityStatusCode.Error, "conflict");
-                LogConflict(run.Head.Seq, run.LatestCheckpointSeq);
+                var finding = run.FirstFinding?.Line ?? "unknown";
+                activity?.SetStatus(
+                    System.Diagnostics.ActivityStatusCode.Error,
+                    "verification failed"
+                );
+                activity?.SetTag("custody.finding", finding);
+                LogVerificationFailed(finding);
             }
             else if (run.Outcome == CheckpointOutcome.Written)
             {
@@ -103,9 +109,9 @@ internal sealed partial class CheckpointScheduler(
 
     [LoggerMessage(
         Level = LogLevel.Critical,
-        Message = "Ledger conflicts with the latest checkpoint (head seq {HeadSeq}, checkpoint seq {CheckpointSeq}); nothing signed, run custody verify"
+        Message = "Ledger verification failed ({Finding}); nothing signed, run custody verify"
     )]
-    private partial void LogConflict(ulong headSeq, ulong checkpointSeq);
+    private partial void LogVerificationFailed(string finding);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Checkpoint run failed")]
     private partial void LogFailed(Exception exception);

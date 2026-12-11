@@ -108,10 +108,10 @@ internal sealed class World : IDisposable
         ]);
 
     /// <summary><c>custody checkpoint</c> with the local key, reading the head as the verifier login.</summary>
-    public async Task<CliRun> CheckpointAsync()
+    public async Task<CliRun> CheckpointAsync(params string[] extra)
     {
         Time.Now = Time.Now.AddMinutes(1);
-        return await RunAsync(
+        return await RunAsync([
             "checkpoint",
             "--sql",
             Database.VerifierConnectionString,
@@ -120,8 +120,9 @@ internal sealed class World : IDisposable
             "--container",
             Container,
             "--private-key",
-            PrivateKeyPath
-        );
+            PrivateKeyPath,
+            .. extra,
+        ]);
     }
 
     /// <summary>Appends <paramref name="count"/> entries built by core's ChainAppender, inserted as sa.</summary>

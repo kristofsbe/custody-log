@@ -57,6 +57,7 @@ internal static class ScenarioCatalog
                 Scenarios.TamperEdit.CheckpointsMatch,
                 Scenarios.TamperEdit.TriggerBlocks,
                 Scenarios.TamperEdit.EditLocated,
+                Scenarios.TamperEdit.SigningRefused,
             ]
         ),
         new(

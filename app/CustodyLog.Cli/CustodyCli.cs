@@ -31,8 +31,8 @@ internal static class CustodyCli
     private const string Usage = """
         usage:
           custody verify --sql <conn> --blob <conn> --container <name> --public-key [<keyId>=]<pem>... [--json] [--color auto|always|never]
-          custody checkpoint --sql <conn> --blob <conn> --container <name> --private-key [<keyId>=]<pem> [--create-container]
-          custody checkpoint --sql <conn> --blob <conn> --container <name> --key-uri <uri> --key-id <id> [--managed-identity-client-id <id>]
+          custody checkpoint --sql <conn> --blob <conn> --container <name> --private-key [<keyId>=]<pem> [--public-key [<keyId>=]<pem>...] [--create-container]
+          custody checkpoint --sql <conn> --blob <conn> --container <name> --key-uri <uri> --key-id <id> --public-key [<keyId>=]<pem>... [--managed-identity-client-id <id>]
           custody keygen --out <dir> [--key-id <id>]
 
         Without <keyId>=, the key id is the file name without .pub.pem, .key.pem or .pem.
@@ -40,8 +40,11 @@ internal static class CustodyCli
         CUSTODY_PUBLIC_KEY (';'-separated), CUSTODY_PRIVATE_KEY, CUSTODY_KEY_URI, CUSTODY_KEY_ID,
         CUSTODY_MANAGED_IDENTITY_CLIENT_ID. Connection strings and keys are never printed.
 
+        checkpoint verifies the ledger and the existing checkpoints first (as verify does) and signs only when
+        nothing but unanchored is found. It trusts the --public-key keys and the public key of --private-key.
+
         verify exit codes: 0 ok, 1 tampering reported, 2 could not run.
-        checkpoint exit codes: 0 written or nothing to do, 1 the ledger conflicts with the latest checkpoint, 2 could not run.
+        checkpoint exit codes: 0 written or nothing to do, 1 ledger verification failed (nothing written), 2 could not run.
         """;
 
     public static async Task<int> RunAsync(
@@ -93,35 +96,23 @@ internal static class CustodyCli
         var blob = Required(parsed, env, "blob", "CUSTODY_BLOB");
         var container = Required(parsed, env, "container", "CUSTODY_CONTAINER");
         var color = UseColor(parsed.Single("color"), env);
-        var keySpecs = parsed.All("public-key");
-        if (keySpecs.Count == 0)
+        List<TrustedKey> keys;
+        try
         {
-            keySpecs = SplitList(env.GetVariable("CUSTODY_PUBLIC_KEY"));
+            keys = await PublicKeysAsync(parsed, env, cancellationToken);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return await CouldNotRunAsync(env, "verify", "trusted keys: " + ex.Message);
         }
 
-        if (keySpecs.Count == 0)
+        if (keys.Count == 0)
         {
             return await CouldNotRunAsync(
                 env,
                 "verify",
                 "no trusted keys configured (--public-key)"
             );
-        }
-
-        var keys = new List<TrustedKey>();
-        try
-        {
-            foreach (var spec in keySpecs)
-            {
-                var (keyId, path) = KeySpec(spec, "--public-key");
-                keys.Add(
-                    new TrustedKey(keyId, await File.ReadAllTextAsync(path, cancellationToken))
-                );
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return await CouldNotRunAsync(env, "verify", "trusted keys: " + ex.Message);
         }
 
         using var trusted = TryCreateVerifier(keys, out var keyError);
@@ -180,6 +171,7 @@ internal static class CustodyCli
                 "key-uri",
                 "key-id",
                 "managed-identity-client-id",
+                "public-key",
             ],
             ["create-container"]
         );
@@ -191,6 +183,16 @@ internal static class CustodyCli
         if ((privateKey is null) == (keyUri is null))
         {
             throw new UsageException("give exactly one of --private-key and --key-uri");
+        }
+
+        List<TrustedKey> configured;
+        try
+        {
+            configured = await PublicKeysAsync(parsed, env, cancellationToken);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return await CouldNotRunAsync(env, "checkpoint", "trusted keys: " + ex.Message);
         }
 
         IChainSigner signer;
@@ -225,6 +227,17 @@ internal static class CustodyCli
             return await CouldNotRunAsync(env, "checkpoint", "signing key: " + ex.Message);
         }
 
+        Es256SignatureVerifier trusted;
+        try
+        {
+            trusted = TrustedKeys.ForCheckpointJob(signer, configured);
+        }
+        catch (Exception ex) when (ex is ArgumentException or FormatException)
+        {
+            (signer as IDisposable)?.Dispose();
+            return await CouldNotRunAsync(env, "checkpoint", "trusted keys: " + ex.Message);
+        }
+
         try
         {
             var store = new BlobCheckpointStore(new BlobContainerClient(blob, container));
@@ -234,10 +247,10 @@ internal static class CustodyCli
             }
 
             var reader = new LedgerSnapshotReader(sql);
-            var job = new CheckpointJob(reader.ReadHeadAsync, store, signer, env.Time);
+            var job = new CheckpointJob(reader.ReadAllAsync, store, trusted, signer, env.Time);
             var run = await job.RunOnceAsync(cancellationToken);
             await env.Out.WriteLineAsync(Describe(run));
-            return run.Outcome == CheckpointOutcome.Conflict ? ExitTampering : ExitOk;
+            return run.Outcome == CheckpointOutcome.VerificationFailed ? ExitTampering : ExitOk;
         }
         catch (Exception ex) when (IsInfrastructure(ex))
         {
@@ -245,8 +258,32 @@ internal static class CustodyCli
         }
         finally
         {
+            trusted.Dispose();
             (signer as IDisposable)?.Dispose();
         }
+    }
+
+    /// <summary>The <c>--public-key</c> files (or <c>CUSTODY_PUBLIC_KEY</c>), read as trusted keys.</summary>
+    private static async Task<List<TrustedKey>> PublicKeysAsync(
+        CliArguments parsed,
+        CliEnvironment env,
+        CancellationToken cancellationToken
+    )
+    {
+        var keySpecs = parsed.All("public-key");
+        if (keySpecs.Count == 0)
+        {
+            keySpecs = SplitList(env.GetVariable("CUSTODY_PUBLIC_KEY"));
+        }
+
+        var keys = new List<TrustedKey>();
+        foreach (var spec in keySpecs)
+        {
+            var (keyId, path) = KeySpec(spec, "--public-key");
+            keys.Add(new TrustedKey(keyId, await File.ReadAllTextAsync(path, cancellationToken)));
+        }
+
+        return keys;
     }
 
     private static async Task<int> KeygenAsync(
@@ -395,8 +432,8 @@ internal static class CustodyCli
             CheckpointOutcome.AlreadyExists => Format(
                 $"not written: a checkpoint for seq {run.Head.Seq} already exists"
             ),
-            CheckpointOutcome.Conflict => Format(
-                $"not written: the ledger head (seq {run.Head.Seq}) conflicts with checkpoint seq {run.LatestCheckpointSeq}; run custody verify"
+            CheckpointOutcome.VerificationFailed => Format(
+                $"not written: ledger verification failed: {run.FirstFinding?.Line ?? "unknown finding"}"
             ),
             _ => throw new InvalidOperationException("Unknown checkpoint outcome."),
         };

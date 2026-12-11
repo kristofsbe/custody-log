@@ -148,6 +148,8 @@ A checkpoint commits to the head of the chain at some `seq` and is signed with a
 
 A checkpoint is published only after the ledger transaction that appended entry `seq` has committed, and only for a committed head (read back from the database after commit, never taken from an open transaction). Otherwise a checkpoint can name a head that a rollback removed, or a head that a concurrent verifier cannot see yet, and a healthy ledger would be reported as truncated.
 
+Before it signs, the checkpoint job verifies like the verifier (section 9, same read boundaries, the existing checkpoints checked against the trusted keys) and signs only when the report holds nothing but `unanchored`; `seq` and `headHash` are the recomputed head of that same snapshot. A ledger with any other finding is never signed over.
+
 Document (written with the members in this order and no whitespace; readers MUST NOT depend on member order):
 
 ```json

@@ -84,8 +84,8 @@ public sealed class LedgerSnapshotReader
 
     /// <summary>
     /// The committed head and, from the same snapshot, the stored entry hash at <paramref name="anchorSeq"/>
-    /// (null when there is no such row or <paramref name="anchorSeq"/> is 0). The checkpoint job uses it to
-    /// check that the head still extends the latest checkpoint before it signs.
+    /// (null when there is no such row or <paramref name="anchorSeq"/> is 0). Stored hashes only: the
+    /// checkpoint job does not use it, it verifies the whole snapshot from <see cref="ReadAllAsync"/>.
     /// </summary>
     /// <exception cref="InvalidDataException">The stored entry hash of the head is not 32 bytes.</exception>
     public async Task<(ChainHead Head, Hash32? HashAtAnchor)> ReadHeadAsync(

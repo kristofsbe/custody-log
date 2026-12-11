@@ -183,6 +183,20 @@ public sealed class WorkerTests(
         Assert.Empty(report.Findings);
     }
 
+    [Fact]
+    public async Task CheckpointSchedulerWithAManagedKeyNeedsItsTrustedPublicKey()
+    {
+        var world = await WorkerWorld.CreateAsync(server, broker);
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            world.BuildHostAsync(
+                ("Worker:CheckpointIntervalSeconds", "1"),
+                ("Worker:SigningKeyUri", "https://example.invalid/keys/checkpoint/1"),
+                ("Worker:SigningKeyId", "managed-1")
+            )
+        );
+        Assert.Contains("Worker:TrustedPublicKeyPaths", error.Message, StringComparison.Ordinal);
+    }
+
     private static async Task WaitForCheckpointAsync(BlobCheckpointStore store, ulong seq) =>
         await WorkerWorld.WaitUntilAsync(
             async () =>

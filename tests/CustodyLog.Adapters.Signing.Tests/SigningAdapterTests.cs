@@ -48,6 +48,57 @@ public sealed class SigningAdapterTests : IDisposable
     }
 
     [Fact]
+    public async Task CheckpointJobTrustsTheLocalSignerAndTheConfiguredKeys()
+    {
+        using var current = LocalEcdsaSigner.Generate("key-2");
+        using var earlier = LocalEcdsaSigner.Generate("key-1");
+        var signature = await current.SignAsync("bytes"u8.ToArray(), Ct);
+        var earlierSignature = await earlier.SignAsync("bytes"u8.ToArray(), Ct);
+
+        // The local signer's own key is derived; an earlier key comes from configuration.
+        using (var derived = TrustedKeys.ForCheckpointJob(current, []))
+        {
+            Assert.True(derived.Verify("key-2", "bytes"u8, signature));
+            Assert.False(derived.Verify("key-1", "bytes"u8, earlierSignature));
+        }
+
+        using (
+            var both = TrustedKeys.ForCheckpointJob(
+                current,
+                [
+                    new TrustedKey("key-1", earlier.PublicKeyPem),
+                    new TrustedKey("key-2", current.PublicKeyPem),
+                ]
+            )
+        )
+        {
+            Assert.True(both.Verify("key-2", "bytes"u8, signature));
+            Assert.True(both.Verify("key-1", "bytes"u8, earlierSignature));
+        }
+
+        // A configured key under the signer's id that is another key is a configuration error.
+        Assert.Throws<ArgumentException>(() =>
+            TrustedKeys.ForCheckpointJob(current, [new TrustedKey("key-2", earlier.PublicKeyPem)])
+        );
+    }
+
+    [Fact]
+    public void ManagedSignerNeedsAConfiguredTrustedKey()
+    {
+        var managed = new RemoteSigner("managed-1");
+        using var local = LocalEcdsaSigner.Generate("managed-1");
+        var error = Assert.Throws<ArgumentException>(() =>
+            TrustedKeys.ForCheckpointJob(managed, [])
+        );
+        Assert.Contains("managed-1", error.Message, StringComparison.Ordinal);
+        using var configured = TrustedKeys.ForCheckpointJob(
+            managed,
+            [new TrustedKey("managed-1", local.PublicKeyPem)]
+        );
+        Assert.NotNull(configured);
+    }
+
+    [Fact]
     public async Task KeygenNeverOverwrites()
     {
         var first = await LocalKeyFiles.GenerateAsync(_dir, "k1", Ct);
@@ -148,5 +199,16 @@ public sealed class SigningAdapterTests : IDisposable
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var jwk = new JsonWebKey(key, includePrivateParameters: false);
         Assert.Equal(key.ExportSubjectPublicKeyInfoPem(), ManagedKeyChainSigner.PublicKeyPem(jwk));
+    }
+
+    /// <summary>A signer without a local public key, like the managed key signer.</summary>
+    private sealed class RemoteSigner(string keyId) : CustodyLog.Core.Checkpoints.IChainSigner
+    {
+        public string KeyId => keyId;
+
+        public Task<byte[]> SignAsync(
+            ReadOnlyMemory<byte> signedBytes,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
     }
 }

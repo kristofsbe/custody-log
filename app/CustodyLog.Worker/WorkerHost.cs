@@ -115,6 +115,7 @@ internal static class WorkerHost
     )
     {
         var signer = await LoadSignerAsync(options, cancellationToken);
+        var trusted = await LoadTrustedKeysAsync(options, signer, cancellationToken);
         var (blob, container) = options.SplitBlobConnection(
             Required(builder.Configuration, WorkerOptions.CheckpointsConnection)
         );
@@ -125,12 +126,14 @@ internal static class WorkerHost
         }
 
         builder.Services.AddSingleton(signer);
+        builder.Services.AddSingleton(trusted);
         builder.Services.AddHostedService(services =>
         {
             var reader = new LedgerSnapshotReader(ledgerReadConnection);
             var job = new CheckpointJob(
-                reader.ReadHeadAsync,
+                reader.ReadAllAsync,
                 store,
+                trusted,
                 signer,
                 services.GetRequiredService<TimeProvider>()
             );
@@ -170,6 +173,42 @@ internal static class WorkerHost
                 "Worker:SigningKeyId is required when the key file name is not a key id."
             );
         return await LocalEcdsaSigner.FromPemFileAsync(path, keyId, cancellationToken);
+    }
+
+    /// <summary>
+    /// The keys the checkpoint job verifies with: <c>Worker:TrustedPublicKeyPaths</c> plus the public key of a
+    /// local signing key. A bad or missing key stops the start.
+    /// </summary>
+    private static async Task<Es256SignatureVerifier> LoadTrustedKeysAsync(
+        WorkerOptions options,
+        IChainSigner signer,
+        CancellationToken cancellationToken
+    )
+    {
+        var configured = new List<TrustedKey>();
+        foreach (var path in options.TrustedPublicKeyPaths)
+        {
+            var keyId = KeyIds.FromFileName(path)
+                ?? throw new InvalidOperationException(
+                    $"Worker:TrustedPublicKeyPaths: the file name '{Path.GetFileName(path)}' is not <keyId>.pub.pem."
+                );
+            configured.Add(
+                new TrustedKey(keyId, await File.ReadAllTextAsync(path, cancellationToken))
+            );
+        }
+
+        try
+        {
+            return TrustedKeys.ForCheckpointJob(signer, configured);
+        }
+        catch (ArgumentException ex)
+        {
+            throw new InvalidOperationException(
+                "The checkpoint scheduler needs the trusted public keys (Worker:TrustedPublicKeyPaths): "
+                    + ex.Message,
+                ex
+            );
+        }
     }
 
     private static string Required(IConfiguration configuration, string name) =>

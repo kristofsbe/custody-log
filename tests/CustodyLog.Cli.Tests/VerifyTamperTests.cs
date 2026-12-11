@@ -156,9 +156,7 @@ public sealed class VerifyTamperTests(DatabaseFixture server, BlobStoreFixture b
         var job = await world.CheckpointAsync();
         Assert.Equal(1, job.ExitCode);
         Assert.Equal(
-            [
-                "not written: the ledger head (seq 9) conflicts with checkpoint seq 8; run custody verify",
-            ],
+            ["not written: ledger verification failed: checkpoint-mismatch at seq 8"],
             job.Lines
         );
     }

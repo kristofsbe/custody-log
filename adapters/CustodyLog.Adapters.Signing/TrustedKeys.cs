@@ -30,6 +30,54 @@ public static class TrustedKeys
         return Es256SignatureVerifier.FromSubjectPublicKeyInfo(spkis);
     }
 
+    /// <summary>
+    /// The trusted keys of the checkpoint job: <paramref name="configured"/> plus, for a
+    /// <see cref="LocalEcdsaSigner"/>, the signer's own public key (derived, so it needs no configuration).
+    /// A managed signer has no local public key, so its key must be in <paramref name="configured"/>.
+    /// </summary>
+    /// <exception cref="ArgumentException">
+    /// No key is trusted, a configured key with the local signer's key id is a different key, or a key is
+    /// invalid (see <see cref="CreateVerifier"/>).
+    /// </exception>
+    public static Es256SignatureVerifier ForCheckpointJob(
+        IChainSigner signer,
+        IEnumerable<TrustedKey> configured
+    )
+    {
+        ArgumentNullException.ThrowIfNull(signer);
+        ArgumentNullException.ThrowIfNull(configured);
+        var keys = configured.ToList();
+        if (signer is LocalEcdsaSigner local)
+        {
+            var same = keys.FirstOrDefault(k => k?.KeyId == local.KeyId);
+            if (same is null)
+            {
+                keys.Add(new TrustedKey(local.KeyId, local.PublicKeyPem));
+            }
+            else if (
+                !SubjectPublicKeyInfo(same.KeyId, same.PublicKeyPem)
+                    .AsSpan()
+                    .SequenceEqual(SubjectPublicKeyInfo(local.KeyId, local.PublicKeyPem))
+            )
+            {
+                throw new ArgumentException(
+                    $"Trusted key '{same.KeyId}' is not the public key of the signing key with that id.",
+                    nameof(configured)
+                );
+            }
+        }
+
+        if (keys.Count == 0)
+        {
+            throw new ArgumentException(
+                $"No trusted public key for signing key '{signer.KeyId}': configure its public key (and any earlier keys).",
+                nameof(configured)
+            );
+        }
+
+        return CreateVerifier(keys);
+    }
+
     /// <summary>The DER SubjectPublicKeyInfo inside one PEM <c>PUBLIC KEY</c> block.</summary>
     /// <exception cref="ArgumentException">The text is not exactly one <c>PUBLIC KEY</c> block.</exception>
     public static byte[] SubjectPublicKeyInfo(string keyId, string pem)

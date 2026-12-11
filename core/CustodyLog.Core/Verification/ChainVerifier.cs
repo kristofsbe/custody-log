@@ -47,6 +47,13 @@ public sealed record StoredLedgerRow(
 /// <summary>Result of a verification: the findings, the report lines and the exit code.</summary>
 public sealed record VerificationReport(IReadOnlyList<VerificationFinding> Findings)
 {
+    /// <summary>
+    /// The recomputed head of the verified prefix: the highest seq before the first damage and the entry hash
+    /// recomputed from its columns (<see cref="ChainHead.Empty"/> when the prefix is empty). Without a chain
+    /// finding this is the head of the whole snapshot. The checkpoint job signs this head, never a stored hash.
+    /// </summary>
+    public ChainHead VerifiedHead { get; init; } = ChainHead.Empty;
+
     /// <summary>Exit code when the first line is <c>ok</c> (an <c>unanchored</c> line is only a warning).</summary>
     public const int ExitOk = 0;
 
@@ -158,7 +165,7 @@ public sealed class CapturedCheckpoints
             findings.Add(new Unanchored((long)anchored + 1, highest));
         }
 
-        return new VerificationReport(findings);
+        return new VerificationReport(findings) { VerifiedHead = walk.Head };
     }
 
     private static bool IsAtOrAfter(ulong checkpointSeq, long damageSeq) =>
@@ -181,6 +188,12 @@ internal sealed class ChainWalk
     /// </summary>
     public Hash32? RecomputedHead(ulong seq) =>
         seq >= 1 && seq <= (ulong)_recomputed.Count ? _recomputed[(int)(seq - 1)] : null;
+
+    /// <summary>The last seq of the undamaged prefix and its recomputed hash.</summary>
+    public ChainHead Head =>
+        _recomputed.Count == 0
+            ? ChainHead.Empty
+            : new ChainHead((ulong)_recomputed.Count, _recomputed[^1]);
 
     public static ChainWalk Run(IReadOnlyList<StoredLedgerRow> rows)
     {

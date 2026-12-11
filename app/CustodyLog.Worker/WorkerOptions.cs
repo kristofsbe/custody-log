@@ -44,6 +44,14 @@ internal sealed class WorkerOptions
     public string? ManagedIdentityClientId { get; set; }
 
     /// <summary>
+    /// PEM <c>PUBLIC KEY</c> files the checkpoint job trusts when it verifies the ledger and the existing
+    /// checkpoints before it signs; the key id is the file name without <c>.pub.pem</c>. The public key of a
+    /// local signing key is derived and needs no entry; a managed key needs its public key here. Add earlier
+    /// keys after a key rotation, or the job refuses to sign over their checkpoints.
+    /// </summary>
+    public string[] TrustedPublicKeyPaths { get; set; } = [];
+
+    /// <summary>
     /// Splits a blob connection string that carries <c>ContainerName</c> (as the Aspire blob container
     /// resource provides it) into the account connection string and the container name.
     /// </summary>
