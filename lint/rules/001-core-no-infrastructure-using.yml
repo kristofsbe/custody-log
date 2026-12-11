@@ -2,11 +2,16 @@ id: 001-core-no-infrastructure-using
 language: csharp
 severity: error
 message: >-
-  core/ is pure domain code: remove this using and move the code that needs
-  EF Core, Azure or ASP.NET Core into adapters/ or app/, behind an interface defined in core/.
-note: Agents reach for DbContext or SDK types in domain code because it is the shortest path to a working call.
+  core/ is pure domain code and may only import System, System.* and CustodyLog.Core(.*):
+  remove this using and move the code that needs another library into adapters/ or app/,
+  behind an interface defined in core/.
+note: Agents reach for DbContext, SDK or framework types in domain code because it is the shortest path to a working call.
 files:
   - core/**/*.cs
+# Allowlist, not a deny list: every using directive (plain, global, static, alias, alias to a
+# generic or tuple type) must consist only of allowed qualified names, predefined type keywords
+# and type punctuation. Tuple element names are not allowed (use a record instead).
 rule:
   kind: using_directive
-  regex: ^(global\s+)?using\s+(static\s+)?(\w+\s*=\s*)?(Microsoft\.EntityFrameworkCore|Azure|Microsoft\.AspNetCore)\s*[.;]
+  not:
+    regex: '^(global\s+)?using\s+(static\s+)?(unsafe\s+)?(@?\w+\s*=\s*)?((global::)?(System|CustodyLog\.Core)(\.@?\w+)*\b|\b(bool|byte|sbyte|char|decimal|double|float|int|uint|nint|nuint|long|ulong|short|ushort|object|string)\b|[\s<>,()\[\]?*])+;$'

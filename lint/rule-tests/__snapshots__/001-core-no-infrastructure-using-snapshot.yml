@@ -1,47 +1,79 @@
 id: 001-core-no-infrastructure-using
 snapshots:
-  global using Azure.Storage.Blobs;:
+  global using Microsoft.EntityFrameworkCore;:
     labels:
-    - source: global using Azure.Storage.Blobs;
+    - source: global using Microsoft.EntityFrameworkCore;
       style: primary
       start: 0
-      end: 33
-  using Azure.Messaging.ServiceBus;:
+      end: 43
+  global using static Microsoft.AspNetCore.Http.Results;:
     labels:
-    - source: using Azure.Messaging.ServiceBus;
+    - source: global using static Microsoft.AspNetCore.Http.Results;
       style: primary
       start: 0
-      end: 33
+      end: 54
   using Azure;:
     labels:
     - source: using Azure;
       style: primary
       start: 0
       end: 12
+  using Cache = Microsoft.Extensions.Caching.Memory.MemoryCache<string>;:
+    labels:
+    - source: using Cache = Microsoft.Extensions.Caching.Memory.MemoryCache<string>;
+      style: primary
+      start: 0
+      end: 70
+  using Clients = System.Collections.Generic.List<Azure.Messaging.ServiceBus.ServiceBusClient>;:
+    labels:
+    - source: >-
+        using Clients =
+        System.Collections.Generic.List<Azure.Messaging.ServiceBus.ServiceBusClient>;
+      style: primary
+      start: 0
+      end: 93
+  using CustodyLog.Adapters;:
+    labels:
+    - source: using CustodyLog.Adapters;
+      style: primary
+      start: 0
+      end: 26
+  using CustodyLog.CoreExtras;:
+    labels:
+    - source: using CustodyLog.CoreExtras;
+      style: primary
+      start: 0
+      end: 28
   using Db = Microsoft.EntityFrameworkCore.DbContext;:
     labels:
     - source: using Db = Microsoft.EntityFrameworkCore.DbContext;
       style: primary
       start: 0
       end: 51
-  using Microsoft.AspNetCore.Http;:
+  using Microsoft.Extensions.Logging;:
     labels:
-    - source: using Microsoft.AspNetCore.Http;
+    - source: using Microsoft.Extensions.Logging;
       style: primary
       start: 0
-      end: 32
-  using Microsoft.EntityFrameworkCore.Storage;:
+      end: 35
+  "using Point = (int X, int Y);":
     labels:
-    - source: using Microsoft.EntityFrameworkCore.Storage;
+    - source: using Point = (int X, int Y);
       style: primary
       start: 0
-      end: 44
-  using Microsoft.EntityFrameworkCore;:
+      end: 29
+  using SystemExtras.Text;:
     labels:
-    - source: using Microsoft.EntityFrameworkCore;
+    - source: using SystemExtras.Text;
       style: primary
       start: 0
-      end: 36
+      end: 24
+  "using global::Azure.Core;":
+    labels:
+    - source: using global::Azure.Core;
+      style: primary
+      start: 0
+      end: 25
   using static Microsoft.EntityFrameworkCore.EF;:
     labels:
     - source: using static Microsoft.EntityFrameworkCore.EF;

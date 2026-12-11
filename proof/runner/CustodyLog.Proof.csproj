@@ -9,6 +9,17 @@
     <Compile Include="..\scenarios\**\*.cs" LinkBase="scenarios" />
   </ItemGroup>
 
+  <!--
+    Known-bad scenarios that must fail the proof (scripts/test-proof.sh). Compiled only in the separate
+    ProofCanaries configuration (own bin/obj folders), never in Release or Debug.
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'ProofCanaries'">
+    <DefineConstants>$(DefineConstants);PROOF_CANARIES</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'ProofCanaries'">
+    <Compile Include="..\..\lint\canaries\Proof\**\*.cs" LinkBase="canaries" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\core\CustodyLog.Core\CustodyLog.Core.csproj" />
   </ItemGroup>
