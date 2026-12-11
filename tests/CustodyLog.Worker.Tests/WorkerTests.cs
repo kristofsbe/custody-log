@@ -334,6 +334,29 @@ public sealed class WorkerTests(
         Assert.Contains("Worker:TrustedPublicKeyPaths", error.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task CheckpointSchedulerWithAVaultKeyNeedsItsNameAndTrustedPublicKey()
+    {
+        var world = await WorkerWorld.CreateAsync(server, broker);
+        var noName = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            world.BuildHostAsync(
+                ("Worker:CheckpointIntervalSeconds", "1"),
+                ("Worker:SigningVaultUri", "https://example.invalid/")
+            )
+        );
+        Assert.Contains("Worker:SigningKeyName", noName.Message, StringComparison.Ordinal);
+
+        var noTrust = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            world.BuildHostAsync(
+                ("Worker:CheckpointIntervalSeconds", "1"),
+                ("Worker:SigningVaultUri", "https://example.invalid/"),
+                ("Worker:SigningKeyName", "checkpoint-1")
+            )
+        );
+        Assert.Contains("Worker:TrustedPublicKeys", noTrust.Message, StringComparison.Ordinal);
+        Assert.Contains("checkpoint-1", noTrust.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>Recovery settings: a pass every <paramref name="intervalSeconds"/> (0 = off), a short grace period.</summary>
     private static (string, string?)[] Recovery(int intervalSeconds) =>
         [

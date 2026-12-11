@@ -259,7 +259,7 @@ internal static class WorkerHost
         catch (ArgumentException ex)
         {
             throw new InvalidOperationException(
-                "The checkpoint scheduler needs the trusted public keys (Worker:TrustedPublicKeyPaths): "
+                "The checkpoint scheduler needs the trusted public keys (Worker:TrustedPublicKeyPaths or Worker:TrustedPublicKeys): "
                     + ex.Message,
                 ex
             );

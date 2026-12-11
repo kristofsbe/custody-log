@@ -5,6 +5,14 @@ using Aspire.Hosting.ApplicationModel;
 // every host port is assigned by Aspire.
 var builder = DistributedApplication.CreateBuilder(args);
 
+// `aspire publish` / `aspire deploy`: the Azure model with managed identities (AzurePublish.cs).
+if (builder.ExecutionContext.IsPublishMode)
+{
+    AzurePublish.Configure(builder);
+    await builder.Build().RunAsync();
+    return;
+}
+
 const string AppLogin = "custody_app_login";
 const string VerifierLogin = "custody_verifier_login";
 const string Database = "custody";

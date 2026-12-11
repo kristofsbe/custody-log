@@ -60,6 +60,10 @@
     <PackageVersion Include="Aspire.Hosting.SqlServer" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Azure.ServiceBus" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.1" />
+    <!-- Publish only (docs/decisions.md, "Managed identity deploy path"). -->
+    <PackageVersion Include="Aspire.Hosting.Azure.AppContainers" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Azure.Sql" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Azure.KeyVault" Version="17.0.1" />
   </ItemGroup>
 
   <ItemGroup Label="API tests">
