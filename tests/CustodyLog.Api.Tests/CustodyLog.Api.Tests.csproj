@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- API tests against a real database container (the app login, never sa), plus the contract
+       conformance test. They need Docker, so this project is only in CustodyLog.Integration.slnx. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Microsoft.Data.SqlClient refuses to open connections in invariant globalization mode. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\app\CustodyLog.Api\CustodyLog.Api.csproj" />
+    <ProjectReference Include="..\CustodyLog.Testing\CustodyLog.Testing.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None
+      Include="..\..\contracts\openapi.yaml"
+      Link="contracts\openapi.yaml"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+  </ItemGroup>
+</Project>

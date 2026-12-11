@@ -1,0 +1,20 @@
+id: 003-ledger-append-only
+valid:
+  - db.Ledger.Add(row);
+  - await db.Ledger.Where(e => e.Seq > after).ToListAsync(ct);
+  - db.Items.Update(item);
+  - db.Handovers.Remove(handover);
+  - head.Row.Seq = row.Seq;
+  - db.LedgerHead.Update(head);
+  - list.Remove(item);
+invalid:
+  - db.Ledger.Update(row);
+  - db.Ledger.UpdateRange(rows);
+  - db.Ledger.Remove(row);
+  - context.Ledger.RemoveRange(rows);
+  - db.Ledger.Attach(row);
+  - db.Ledger.AttachRange(rows);
+  - await db.Ledger.Where(e => e.Seq == 7).ExecuteUpdateAsync(s => s.SetProperty(e => e.Actor, "x"), ct);
+  - db.Ledger.Where(e => e.Seq > 3).ExecuteDelete();
+  - await db.Ledger.ExecuteDeleteAsync(ct);
+  - db.Set<LedgerRow>().Remove(row);

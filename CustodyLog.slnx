@@ -2,6 +2,9 @@
   <Folder Name="/adapters/">
     <Project Path="adapters/CustodyLog.Adapters.Sql/CustodyLog.Adapters.Sql.csproj" />
   </Folder>
+  <Folder Name="/app/">
+    <Project Path="app/CustodyLog.Api/CustodyLog.Api.csproj" />
+  </Folder>
   <Folder Name="/core/">
     <Project Path="core/CustodyLog.Core/CustodyLog.Core.csproj" />
   </Folder>

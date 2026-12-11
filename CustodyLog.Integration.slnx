@@ -3,8 +3,13 @@
   <Folder Name="/adapters/">
     <Project Path="adapters/CustodyLog.Adapters.Sql/CustodyLog.Adapters.Sql.csproj" />
   </Folder>
+  <Folder Name="/app/">
+    <Project Path="app/CustodyLog.Api/CustodyLog.Api.csproj" />
+    <Project Path="core/CustodyLog.Core/CustodyLog.Core.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CustodyLog.Adapters.Sql.Tests/CustodyLog.Adapters.Sql.Tests.csproj" />
+    <Project Path="tests/CustodyLog.Api.Tests/CustodyLog.Api.Tests.csproj" />
     <Project Path="tests/CustodyLog.Testing/CustodyLog.Testing.csproj" />
   </Folder>
 </Solution>
