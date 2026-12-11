@@ -27,7 +27,11 @@ public enum CheckpointOutcome
 }
 
 /// <summary>Result of one run: the outcome, the head that was read and the latest checkpoint seq before the run.</summary>
-public sealed record CheckpointRun(CheckpointOutcome Outcome, ChainHead Head, ulong LatestCheckpointSeq);
+public sealed record CheckpointRun(
+    CheckpointOutcome Outcome,
+    ChainHead Head,
+    ulong LatestCheckpointSeq
+);
 
 /// <summary>
 /// Signs the committed head of the ledger and stores it as a checkpoint (docs/ledger-encoding.md section 8).

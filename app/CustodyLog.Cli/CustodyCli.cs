@@ -101,7 +101,11 @@ internal static class CustodyCli
 
         if (keySpecs.Count == 0)
         {
-            return await CouldNotRunAsync(env, "verify", "no trusted keys configured (--public-key)");
+            return await CouldNotRunAsync(
+                env,
+                "verify",
+                "no trusted keys configured (--public-key)"
+            );
         }
 
         var keys = new List<TrustedKey>();
@@ -110,7 +114,9 @@ internal static class CustodyCli
             foreach (var spec in keySpecs)
             {
                 var (keyId, path) = KeySpec(spec, "--public-key");
-                keys.Add(new TrustedKey(keyId, await File.ReadAllTextAsync(path, cancellationToken)));
+                keys.Add(
+                    new TrustedKey(keyId, await File.ReadAllTextAsync(path, cancellationToken))
+                );
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -166,7 +172,15 @@ internal static class CustodyCli
     {
         var parsed = CliArguments.Parse(
             args,
-            ["sql", "blob", "container", "private-key", "key-uri", "key-id", "managed-identity-client-id"],
+            [
+                "sql",
+                "blob",
+                "container",
+                "private-key",
+                "key-uri",
+                "key-id",
+                "managed-identity-client-id",
+            ],
             ["create-container"]
         );
         var sql = Required(parsed, env, "sql", "CUSTODY_SQL");
@@ -189,8 +203,7 @@ internal static class CustodyCli
             }
             else
             {
-                var keyId =
-                    parsed.Single("key-id")
+                var keyId = parsed.Single("key-id")
                     ?? Env(env, "CUSTODY_KEY_ID")
                     ?? throw new UsageException("--key-uri needs --key-id");
                 if (!Uri.TryCreate(keyUri, UriKind.Absolute, out var uri))
@@ -206,7 +219,8 @@ internal static class CustodyCli
                 );
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception ex)
+            when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             return await CouldNotRunAsync(env, "checkpoint", "signing key: " + ex.Message);
         }
@@ -298,7 +312,8 @@ internal static class CustodyCli
     private static List<string> SplitList(string? value) =>
         value is null
             ? []
-            : [
+            :
+            [
                 .. value.Split(
                     ';',
                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
@@ -314,9 +329,13 @@ internal static class CustodyCli
             return (spec[..equals], spec[(equals + 1)..]);
         }
 
-        return (KeyIds.FromFileName(spec) ?? throw new UsageException(
-                $"{option} {spec}: cannot take a key id from the file name; write <keyId>=<path>"
-            ), spec);
+        return (
+            KeyIds.FromFileName(spec)
+                ?? throw new UsageException(
+                    $"{option} {spec}: cannot take a key id from the file name; write <keyId>=<path>"
+                ),
+            spec
+        );
     }
 
     internal static bool UseColor(string? mode, CliEnvironment env) =>
@@ -410,8 +429,8 @@ internal static class CustodyCli
             RequestFailedException storage => Format(
                 $"storage unreachable or request refused (status {storage.Status}, {storage.ErrorCode ?? "no error code"})"
             ),
-            Azure.Identity.AuthenticationFailedException or Azure.Identity.CredentialUnavailableException =>
-                "signing key: sign-in failed",
+            Azure.Identity.AuthenticationFailedException
+            or Azure.Identity.CredentialUnavailableException => "signing key: sign-in failed",
             FormatException or ArgumentException => "a connection string or option is malformed",
             InvalidDataException data => data.Message,
             _ => ex.GetType().Name,

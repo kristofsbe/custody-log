@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Signer contract tests (no containers, no network): the local signer and the managed key signer over an
+       in-memory fake of the key store client run the same suite. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\adapters\CustodyLog.Adapters.Signing\CustodyLog.Adapters.Signing.csproj" />
+  </ItemGroup>
+</Project>

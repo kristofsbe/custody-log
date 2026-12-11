@@ -16,6 +16,7 @@
     <Project Path="proof/runner/CustodyLog.Proof.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/CustodyLog.Adapters.Signing.Tests/CustodyLog.Adapters.Signing.Tests.csproj" />
     <Project Path="tests/CustodyLog.Architecture.Tests/CustodyLog.Architecture.Tests.csproj" />
     <Project Path="tests/CustodyLog.Core.Tests/CustodyLog.Core.Tests.csproj" />
     <Project Path="tests/CustodyLog.Testing/CustodyLog.Testing.csproj" />
