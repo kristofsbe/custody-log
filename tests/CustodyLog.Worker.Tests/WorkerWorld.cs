@@ -1,5 +1,5 @@
 using System.Globalization;
-using Azure.Messaging.ServiceBus;
+using CustodyLog.Adapters.Broker;
 using CustodyLog.Adapters.Sql;
 using CustodyLog.Adapters.Sql.Commands;
 using CustodyLog.Adapters.Sql.Outbox;
@@ -9,6 +9,7 @@ using CustodyLog.Core.Handovers;
 using CustodyLog.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 [assembly: AssemblyFixture(typeof(DatabaseFixture))]
@@ -36,6 +37,9 @@ internal sealed class WorkerWorld
     public string BrokerConnectionString { get; }
 
     public string Queue { get; }
+
+    /// <summary>Outcomes of the expiry messages completed by every host built from this world.</summary>
+    public ExpiryOutcomeRecorder Outcomes { get; } = new();
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -71,6 +75,8 @@ internal sealed class WorkerWorld
 
         builder.Configuration.AddInMemoryCollection(settings);
         await WorkerHost.ConfigureAsync(builder, Ct);
+        // Test-only: records the outcome of every completed expiry message.
+        builder.Services.AddSingleton<IExpiryOutcomeObserver>(Outcomes);
         return builder.Build();
     }
 
@@ -177,18 +183,28 @@ internal sealed class WorkerWorld
         }
     }
 
-    /// <summary>
-    /// Waits until the queue holds no message (active or scheduled) any more, so every delivery, duplicate
-    /// and rescheduled message has been handled.
-    /// </summary>
-    public async Task WaitForEmptyQueueAsync(TimeSpan timeout)
+    /// <summary>Waits until the worker completed message <paramref name="messageId"/> and returns its outcome.</summary>
+    public async Task<ExpiryOutcomeKind> WaitForOutcomeAsync(string messageId, TimeSpan timeout)
     {
-        await using var client = new ServiceBusClient(BrokerConnectionString);
-        await using var receiver = client.CreateReceiver(Queue);
         await WaitUntilAsync(
-            async () => (await receiver.PeekMessagesAsync(10, 0, Ct)).Count == 0,
+            () => Task.FromResult(Outcomes.OutcomeOf(messageId) is not null),
             timeout,
-            "an empty queue"
+            $"the outcome of expiry message {messageId}"
+        );
+        return Outcomes.OutcomeOf(messageId)!.Value;
+    }
+
+    /// <summary>Nothing was dead-lettered on this world's queue.</summary>
+    public async Task AssertNoDeadLettersAsync()
+    {
+        var dead = await ExpiryOutcomeRecorder.PeekDeadLettersAsync(
+            BrokerConnectionString,
+            Queue,
+            Ct
+        );
+        Assert.True(
+            dead.Count == 0,
+            "dead-lettered: " + string.Join(", ", dead.Select(m => m.MessageId))
         );
     }
 }

@@ -30,6 +30,22 @@ public static class ExpiryMessages
         return message;
     }
 
+    /// <summary>
+    /// Recovery attempt <paramref name="attempt"/> for <paramref name="handoverId"/>, sent by the worker's recovery
+    /// pass when the handover is still pending well after <c>expiresAt</c> (its scheduled message was lost or
+    /// dead-lettered). The message id <c>&lt;handoverId&gt;/recovery/&lt;attempt&gt;</c> is new for every attempt, so
+    /// duplicate detection never drops it as a repeat of the lost message, while two workers sending the same
+    /// attempt collapse into one message.
+    /// </summary>
+    public static ServiceBusMessage CreateRecovery(Guid handoverId, int attempt)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(attempt);
+        var message = Create(handoverId);
+        message.MessageId =
+            $"{message.MessageId}/recovery/{attempt.ToString(CultureInfo.InvariantCulture)}";
+        return message;
+    }
+
     /// <summary>Reads the handover id and reschedule count; false for a message that is not an expiry message.</summary>
     public static bool TryRead(
         ServiceBusReceivedMessage message,

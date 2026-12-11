@@ -159,7 +159,8 @@ public sealed partial class MigrationTests(DatabaseFixture server)
 
     private const string ExpectedFingerprint =
         "__EFMigrationsHistory,expiry_outbox,handovers,items,ledger,ledger_head"
-        + "|ck_expiry_outbox_attempts,ck_handovers_expiry,ck_handovers_not_to_self,ck_handovers_resolution,"
+        + "|ck_expiry_outbox_attempts,ck_expiry_outbox_recovery_attempts,ck_handovers_expiry,ck_handovers_not_to_self,"
+        + "ck_handovers_resolution,"
         + "ck_handovers_seq,ck_handovers_status,ck_handovers_to_kind,ck_items_case_ref_length,"
         + "ck_items_description_length,ck_items_holder_length,ck_items_holder_since_seq,ck_ledger_actor_length,"
         + "ck_ledger_format_version,ck_ledger_head_seq,ck_ledger_head_single_row,ck_ledger_kind_length,"

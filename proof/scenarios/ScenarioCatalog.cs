@@ -77,6 +77,8 @@ internal static class ScenarioCatalog
             [
                 Scenarios.Expiry.Expires,
                 Scenarios.Expiry.StaysWithSender,
+                Scenarios.Expiry.Outcomes,
+                Scenarios.Expiry.NoDeadLetters,
                 Scenarios.Expiry.AcceptedUntouched,
                 Scenarios.Expiry.VerifyOk,
             ]

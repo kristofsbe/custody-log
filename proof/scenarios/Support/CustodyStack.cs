@@ -1,8 +1,10 @@
 using System.Diagnostics;
 using Azure.Storage.Blobs;
+using CustodyLog.Adapters.Broker;
 using CustodyLog.Testing;
 using CustodyLog.Worker;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace CustodyLog.Proof.Scenarios.Support;
@@ -63,6 +65,9 @@ internal sealed class CustodyStack
     public string PublicKeyPath => Path.Combine(KeyDirectory, "local-dev-1.pub.pem");
 
     public string PrivateKeyPath => Path.Combine(KeyDirectory, "local-dev-1.key.pem");
+
+    /// <summary>Outcome of every expiry message the worker completed (any worker started by this stack).</summary>
+    public ExpiryOutcomeRecorder ExpiryOutcomes { get; } = new();
 
     public BlobContainerClient Checkpoints => new(Blobs.ConnectionString, Container);
 
@@ -196,6 +201,8 @@ internal sealed class CustodyStack
             }
         );
         await WorkerHost.ConfigureAsync(builder, cancellationToken);
+        // Proof only: records the outcome of every completed expiry message, per message id.
+        builder.Services.AddSingleton<IExpiryOutcomeObserver>(ExpiryOutcomes);
         var host = builder.Build();
         await host.StartAsync(cancellationToken);
         _worker = host;

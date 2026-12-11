@@ -39,6 +39,35 @@ internal sealed partial class DispatcherService(
     private partial void LogPassFailed(Exception exception);
 }
 
+/// <summary>Runs <see cref="ExpiryRecovery"/> every <c>RecoveryIntervalSeconds</c>.</summary>
+internal sealed partial class RecoveryService(
+    ExpiryRecovery recovery,
+    TimeSpan interval,
+    int batchSize,
+    TimeProvider time,
+    ILogger<RecoveryService> logger
+) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(interval, time);
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            try
+            {
+                await recovery.RecoverOnceAsync(batchSize, stoppingToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogPassFailed(ex);
+            }
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Expiry recovery pass failed")]
+    private partial void LogPassFailed(Exception exception);
+}
+
 /// <summary>Hosts the <see cref="ExpiryConsumer"/> for the lifetime of the worker.</summary>
 internal sealed class ExpiryConsumerService(ExpiryConsumer consumer) : IHostedService
 {

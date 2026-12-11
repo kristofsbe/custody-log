@@ -10,4 +10,10 @@ public sealed class ExpiryOutboxRow
     public DateTime DueAt { get; set; }
     public DateTime? DispatchedAt { get; set; }
     public int Attempts { get; set; }
+
+    /// <summary>Recovery messages sent for this handover by the worker's recovery pass.</summary>
+    public int RecoveryAttempts { get; set; }
+
+    /// <summary>The recovery pass leaves the row alone until then (backoff; database clock).</summary>
+    public DateTime? NextRecoveryAt { get; set; }
 }

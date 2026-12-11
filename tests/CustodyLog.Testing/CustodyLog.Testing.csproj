@@ -13,6 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\adapters\CustodyLog.Adapters.Broker\CustodyLog.Adapters.Broker.csproj" />
     <ProjectReference Include="..\..\adapters\CustodyLog.Adapters.Sql\CustodyLog.Adapters.Sql.csproj" />
   </ItemGroup>
 </Project>

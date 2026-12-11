@@ -1,4 +1,4 @@
-using Azure.Messaging.ServiceBus;
+using CustodyLog.Adapters.Broker;
 using CustodyLog.Proof.Scenarios.Support;
 using CustodyLog.Testing;
 
@@ -8,8 +8,8 @@ namespace CustodyLog.Proof.Scenarios;
 /// Scenario 4: a handover nobody accepts expires on its own at the contract minimum of 30 s: the worker's
 /// scheduled message arrives, <c>HandoverExpired</c> is appended by <c>system:expiry</c> and custody stays with
 /// the sender. A second handover accepted before its time has the same scheduled message (never cancelled);
-/// its delivery is a no-op. Oracle: plain SQL over the ledger, the broker queue drained, and
-/// <c>custody verify</c> ok.
+/// its delivery is a no-op. Oracle: plain SQL over the ledger, the worker's outcome for each message id,
+/// an empty dead-letter subqueue, and <c>custody verify</c> ok.
 /// </summary>
 internal sealed class Expiry : IScenario
 {
@@ -19,6 +19,9 @@ internal sealed class Expiry : IScenario
     public const string AcceptedUntouched =
         "the accepted handover's expiry message is a no-op: no HandoverExpired, still accepted, holder unchanged";
     public const string VerifyOk = "custody verify ok after the expiry (exit 0)";
+    public const string Outcomes =
+        "the worker reports per message id: the laptop's message Expired once, the phone's message NoOp once";
+    public const string NoDeadLetters = "the expiry queue's dead-letter subqueue is empty";
 
     private const int ExpiresIn = 30;
 
@@ -63,8 +66,36 @@ internal sealed class Expiry : IScenario
         Terminal.Line(
             $"HandoverExpired appended after {TimeProvider.System.GetElapsedTime(started).TotalSeconds:F0} s"
         );
-        await WaitForEmptyQueueAsync(stack, cancellationToken);
-        Terminal.Line("expiry queue empty: both scheduled messages were delivered and handled");
+        var outcomes = stack.ExpiryOutcomes;
+        await Oracle.WaitUntilAsync(
+            () =>
+                Task.FromResult(
+                    outcomes.For(pending.Id).Any(h => h.Outcome == ExpiryOutcomeKind.Expired)
+                        && outcomes.For(accepted.Id).Any(h => h.Outcome == ExpiryOutcomeKind.NoOp)
+                ),
+            TimeSpan.FromSeconds(60),
+            "the worker's outcome for both expiry messages",
+            cancellationToken
+        );
+        Terminal.Line($"laptop messages: {outcomes.Describe(pending.Id)}");
+        Terminal.Line($"phone messages: {outcomes.Describe(accepted.Id)}");
+        var deadLetters = await ExpiryOutcomeRecorder.PeekDeadLettersAsync(
+            stack.Broker.ConnectionString,
+            BrokerFixture.ExpiryQueue,
+            cancellationToken
+        );
+        Terminal.Line($"dead-letter subqueue: {deadLetters.Count} message(s)");
+        context.Check(
+            Outcomes,
+            SettledOnce(outcomes, pending.Id, ExpiryOutcomeKind.Expired)
+                && SettledOnce(outcomes, accepted.Id, ExpiryOutcomeKind.NoOp),
+            $"laptop: {outcomes.Describe(pending.Id)}; phone: {outcomes.Describe(accepted.Id)}"
+        );
+        context.Check(
+            NoDeadLetters,
+            deadLetters.Count == 0,
+            $"{deadLetters.Count} dead-lettered: {string.Join(", ", deadLetters.Select(m => m.MessageId))}"
+        );
 
         Terminal.Step("What the API and the ledger say");
         var pendingNow = await ana.GetAsync($"/handovers/{pending.Id}");
@@ -158,19 +189,19 @@ internal sealed class Expiry : IScenario
             ("@id", handoverId.ToString())
         );
 
-    /// <summary>Waits until the queue holds no message (active or scheduled), so every delivery was handled.</summary>
-    private static async Task WaitForEmptyQueueAsync(
-        CustodyStack stack,
-        CancellationToken cancellationToken
+    /// <summary>
+    /// Exactly one message for the handover ended with <paramref name="kind"/>; the only other outcomes are
+    /// early deliveries that were put back (broker clock ahead of the database clock).
+    /// </summary>
+    private static bool SettledOnce(
+        ExpiryOutcomeRecorder outcomes,
+        Guid handoverId,
+        ExpiryOutcomeKind kind
     )
     {
-        await using var client = new ServiceBusClient(stack.Broker.ConnectionString);
-        await using var receiver = client.CreateReceiver(BrokerFixture.ExpiryQueue);
-        await Oracle.WaitUntilAsync(
-            async () => (await receiver.PeekMessagesAsync(10, 0, cancellationToken)).Count == 0,
-            TimeSpan.FromSeconds(60),
-            "an empty expiry queue",
-            cancellationToken
-        );
+        var handled = outcomes.For(handoverId);
+        return handled.Count(h => h.Outcome == kind) == 1
+            && handled.All(h => h.Outcome == kind || h.Outcome == ExpiryOutcomeKind.Rescheduled)
+            && handled[0].MessageId == ExpiryOutcomeRecorder.FirstMessageId(handoverId);
     }
 }

@@ -48,15 +48,15 @@ public sealed class WorkerTests(
                 TimeSpan.FromSeconds(30),
                 "both outbox rows dispatched"
             );
-            await WorkerWorld.WaitUntilAsync(
-                async () => (await world.EntriesAsync("HandoverExpired", pending.Id)).Count > 0,
-                ExpiryTimeout,
-                "HandoverExpired for the pending request"
-            );
-            // The accepted request's message is due at the same time; wait until it was handled too.
-            await world.WaitForEmptyQueueAsync(TimeSpan.FromSeconds(60));
+            await WaitForSettledAsync(world, pending.Id, ExpiryOutcomeKind.Expired);
+            // The accepted request's message is due at the same time and is never cancelled.
+            await WaitForSettledAsync(world, accepted.Id, ExpiryOutcomeKind.NoOp);
             await host.StopAsync(Ct);
         }
+
+        AssertSettledOnce(world, pending.Id, ExpiryOutcomeKind.Expired);
+        AssertSettledOnce(world, accepted.Id, ExpiryOutcomeKind.NoOp);
+        await world.AssertNoDeadLettersAsync();
 
         var expired = Assert.Single(await world.EntriesAsync("HandoverExpired", pending.Id));
         Assert.Equal("system:expiry", expired.Actor);
@@ -99,24 +99,43 @@ public sealed class WorkerTests(
         // the expiry can only happen through the early message being put back.
         var early = await world.RequestHandoverAsync(ExpiresIn);
         await scheduler.ScheduleAsync(early.Id, TimeProvider.System.GetUtcNow(), Ct);
+        var earlyId = ExpiryOutcomeRecorder.FirstMessageId(early.Id);
 
         using (var host = await world.BuildHostAsync())
         {
             await host.StartAsync(Ct);
-            await WorkerWorld.WaitUntilAsync(
-                async () =>
-                    (await world.EntriesAsync("HandoverExpired", crashed.Id)).Count > 0
-                    && (await world.EntriesAsync("HandoverExpired", early.Id)).Count > 0,
-                ExpiryTimeout,
-                "HandoverExpired for both requests"
+            Assert.Equal(
+                ExpiryOutcomeKind.Rescheduled,
+                await world.WaitForOutcomeAsync(earlyId, TimeSpan.FromSeconds(30))
             );
-            await world.WaitForEmptyQueueAsync(TimeSpan.FromSeconds(60));
+            await WaitForSettledAsync(world, crashed.Id, ExpiryOutcomeKind.Expired);
+            await WaitForSettledAsync(world, early.Id, ExpiryOutcomeKind.Expired);
 
             // Duplicate delivery: the same handover arrives again under another message id.
-            await sender.SendMessageAsync(ExpiryMessages.Create(crashed.Id, reschedule: 99), Ct);
-            await world.WaitForEmptyQueueAsync(TimeSpan.FromSeconds(60));
+            var duplicate = ExpiryMessages.Create(crashed.Id, reschedule: 99);
+            await sender.SendMessageAsync(duplicate, Ct);
+            Assert.Equal(
+                ExpiryOutcomeKind.NoOp,
+                await world.WaitForOutcomeAsync(duplicate.MessageId, TimeSpan.FromSeconds(30))
+            );
             await host.StopAsync(Ct);
         }
+
+        // The crashed dispatcher's message and its second schedule (same id) expire the handover once; the
+        // duplicate delivery is a no-op. The early message was put back under <id>/1 and expired it then.
+        var crashedOutcomes = world.Outcomes.For(crashed.Id);
+        Assert.Single(crashedOutcomes, h => h.Outcome == ExpiryOutcomeKind.Expired);
+        Assert.Single(crashedOutcomes, h => h.Outcome == ExpiryOutcomeKind.NoOp);
+        Assert.Equal(earlyId, world.Outcomes.For(early.Id)[0].MessageId);
+        AssertSettledOnce(world, early.Id, ExpiryOutcomeKind.Expired);
+        Assert.NotEqual(
+            earlyId,
+            world
+                .Outcomes.For(early.Id)
+                .Single(h => h.Outcome == ExpiryOutcomeKind.Expired)
+                .MessageId
+        );
+        await world.AssertNoDeadLettersAsync();
 
         Assert.Single(await world.EntriesAsync("HandoverExpired", crashed.Id));
         var earlyExpiry = Assert.Single(await world.EntriesAsync("HandoverExpired", early.Id));
@@ -153,23 +172,98 @@ public sealed class WorkerTests(
 
         Assert.Equal(HandoverStatus.Pending, (await world.HandoverAsync(lost.Id)).Status);
         Assert.Empty(await world.EntriesAsync("HandoverExpired", lost.Id));
+        Assert.Empty(world.Outcomes.For(lost.Id));
 
+        var recovery = ExpiryOutcomeRecorder.RecoveryMessageId(lost.Id, 1);
         using (var host = await world.BuildHostAsync(Recovery(intervalSeconds: 1)))
         {
             await host.StartAsync(Ct);
-            await WorkerWorld.WaitUntilAsync(
-                async () => (await world.EntriesAsync("HandoverExpired", lost.Id)).Count > 0,
-                TimeSpan.FromSeconds(30),
-                "HandoverExpired through the recovery pass"
+            Assert.Equal(
+                ExpiryOutcomeKind.Expired,
+                await world.WaitForOutcomeAsync(recovery, TimeSpan.FromSeconds(30))
             );
-            await world.WaitForEmptyQueueAsync(TimeSpan.FromSeconds(60));
+            // Further passes leave the handover alone: it is no longer pending.
+            await Task.Delay(TimeSpan.FromSeconds(3), Ct);
             await host.StopAsync(Ct);
         }
+
+        var outcome = Assert.Single(world.Outcomes.For(lost.Id));
+        Assert.Equal(recovery, outcome.MessageId);
+        Assert.Equal(1, (await world.OutboxAsync(lost.Id)).RecoveryAttempts);
+        await world.AssertNoDeadLettersAsync();
 
         var expired = Assert.Single(await world.EntriesAsync("HandoverExpired", lost.Id));
         Assert.Equal("system:expiry", expired.Actor);
         Assert.Equal(HandoverStatus.Expired, (await world.HandoverAsync(lost.Id)).Status);
         Assert.Equal(WorkerWorld.Sender, (await world.ItemAsync(lost.ItemId)).Holder);
+        await AssertChainIntactAsync(world);
+    }
+
+    [Fact]
+    public async Task RecoveryBacksOffAndARecoveryMessageForAResolvedHandoverIsANoOp()
+    {
+        var world = await WorkerWorld.CreateAsync(server, broker);
+        var resolved = await world.RequestHandoverAsync(ExpiresIn);
+        await world.LoseExpiryMessageAsync(resolved.Id);
+        await world.AcceptAsync(resolved.Id);
+        var pending = await world.RequestHandoverAsync(ExpiresIn);
+        await world.LoseExpiryMessageAsync(pending.Id);
+        var graceOver = Timestamp.FromUtcDateTime(pending.ExpiresAt.AddSeconds(RecoveryGrace + 1));
+        await WorkerWorld.WaitUntilAsync(
+            async () => await world.DbNowAsync() > graceOver,
+            ExpiryTimeout,
+            "expiresAt plus the grace period"
+        );
+
+        await using var client = new ServiceBusClient(world.BrokerConnectionString);
+        await using var sender = client.CreateSender(world.Queue);
+        var scheduler = new ExpiryScheduler(sender);
+        var recovery = new ExpiryRecovery(
+            world.CreateContext,
+            scheduler,
+            TimeSpan.FromSeconds(RecoveryGrace),
+            TimeSpan.FromHours(1),
+            NullLogger<ExpiryRecovery>.Instance
+        );
+
+        // Only the pending handover is recovered; the second pass finds it in its backoff.
+        Assert.Equal(1, await recovery.RecoverOnceAsync(10, Ct));
+        Assert.Equal(0, await recovery.RecoverOnceAsync(10, Ct));
+        var row = await world.OutboxAsync(pending.Id);
+        Assert.Equal(1, row.RecoveryAttempts);
+        Assert.True(
+            Timestamp.FromUtcDateTime(row.NextRecoveryAt!.Value) > await world.DbNowAsync(),
+            "no backoff recorded"
+        );
+        Assert.Equal(0, (await world.OutboxAsync(resolved.Id)).RecoveryAttempts);
+        Assert.Equal(TimeSpan.FromSeconds(RecoveryGrace * 4), recovery.Backoff(3));
+        Assert.Equal(TimeSpan.FromHours(1), recovery.Backoff(40));
+
+        // A pass that read the handover just before the accept committed sends a recovery message anyway.
+        await scheduler.SendRecoveryAsync(resolved.Id, 1, Ct);
+        var pendingRecovery = ExpiryOutcomeRecorder.RecoveryMessageId(pending.Id, 1);
+        var resolvedRecovery = ExpiryOutcomeRecorder.RecoveryMessageId(resolved.Id, 1);
+        using (var host = await world.BuildHostAsync(Recovery(intervalSeconds: 0)))
+        {
+            await host.StartAsync(Ct);
+            Assert.Equal(
+                ExpiryOutcomeKind.Expired,
+                await world.WaitForOutcomeAsync(pendingRecovery, TimeSpan.FromSeconds(30))
+            );
+            Assert.Equal(
+                ExpiryOutcomeKind.NoOp,
+                await world.WaitForOutcomeAsync(resolvedRecovery, TimeSpan.FromSeconds(30))
+            );
+            await host.StopAsync(Ct);
+        }
+
+        Assert.Single(world.Outcomes.For(pending.Id));
+        Assert.Single(world.Outcomes.For(resolved.Id));
+        await world.AssertNoDeadLettersAsync();
+        Assert.Single(await world.EntriesAsync("HandoverExpired", pending.Id));
+        Assert.Empty(await world.EntriesAsync("HandoverExpired", resolved.Id));
+        Assert.Equal(HandoverStatus.Accepted, (await world.HandoverAsync(resolved.Id)).Status);
+        Assert.Equal(WorkerWorld.Receiver, (await world.ItemAsync(resolved.ItemId)).Holder);
         await AssertChainIntactAsync(world);
     }
 
@@ -270,6 +364,37 @@ public sealed class WorkerTests(
             $"a checkpoint at seq {seq}"
         );
 
+    /// <summary>Waits until a message for <paramref name="handoverId"/> was completed with <paramref name="kind"/>.</summary>
+    private static Task WaitForSettledAsync(
+        WorkerWorld world,
+        Guid handoverId,
+        ExpiryOutcomeKind kind
+    ) =>
+        WorkerWorld.WaitUntilAsync(
+            () => Task.FromResult(world.Outcomes.For(handoverId).Any(h => h.Outcome == kind)),
+            ExpiryTimeout,
+            $"a {kind} outcome for handover {handoverId}"
+        );
+
+    /// <summary>
+    /// Exactly one message for <paramref name="handoverId"/> ended with <paramref name="kind"/>, and the only other
+    /// outcomes are early deliveries that were put back.
+    /// </summary>
+    private static void AssertSettledOnce(
+        WorkerWorld world,
+        Guid handoverId,
+        ExpiryOutcomeKind kind
+    )
+    {
+        var outcomes = world.Outcomes.For(handoverId);
+        var describe = world.Outcomes.Describe(handoverId);
+        Assert.True(outcomes.Count(h => h.Outcome == kind) == 1, describe);
+        Assert.True(
+            outcomes.All(h => h.Outcome == kind || h.Outcome == ExpiryOutcomeKind.Rescheduled),
+            describe
+        );
+    }
+
     private static async Task AssertChainIntactAsync(WorkerWorld world)
     {
         var rows = await new LedgerSnapshotReader(
@@ -292,5 +417,11 @@ public sealed class WorkerTests(
             await inner.ScheduleAsync(handoverId, dueAt, cancellationToken);
             throw new IOException("simulated crash after scheduling");
         }
+
+        public Task SendRecoveryAsync(
+            Guid handoverId,
+            int attempt,
+            CancellationToken cancellationToken
+        ) => inner.SendRecoveryAsync(handoverId, attempt, cancellationToken);
     }
 }

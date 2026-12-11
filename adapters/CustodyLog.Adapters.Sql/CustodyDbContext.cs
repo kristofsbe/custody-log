@@ -185,8 +185,13 @@ public sealed class CustodyDbContext(DbContextOptions<CustodyDbContext> options)
         modelBuilder.Entity<ExpiryOutboxRow>(e =>
         {
             e.ToTable(CustodySchema.ExpiryOutbox, t =>
-                t.HasCheckConstraint("ck_expiry_outbox_attempts", "[attempts] >= 0")
-            );
+            {
+                t.HasCheckConstraint("ck_expiry_outbox_attempts", "[attempts] >= 0");
+                t.HasCheckConstraint(
+                    "ck_expiry_outbox_recovery_attempts",
+                    "[recovery_attempts] >= 0"
+                );
+            });
             e.HasKey(x => x.HandoverId).HasName("pk_expiry_outbox");
             e.Property(x => x.HandoverId).ValueGeneratedNever();
             e.HasOne<HandoverRow>()
