@@ -113,6 +113,30 @@ public sealed class CheckpointStoreAndJobTests(DatabaseFixture server, BlobStore
     }
 
     [Fact]
+    public async Task JobRefusesToSignOverAnEditedRowWhoseStoredHashesAreIntact()
+    {
+        using var world = await World.CreateAsync(server, blobs);
+        await world.AppendAsync(4);
+        Assert.Equal(0, (await world.CheckpointAsync()).ExitCode);
+
+        // sa edits an earlier row's actor and leaves every stored hash in place, then the app appends one more
+        // entry on top of the stored head hash. Seq 4 still holds the hash the checkpoint names.
+        await world.TamperAsync("UPDATE [ledger] SET [actor] = N'officer-eve' WHERE [seq] = 2;");
+        await world.AppendAsync(1);
+
+        var run = await world.CheckpointAsync();
+        Assert.Equal(1, run.ExitCode);
+        Assert.Equal(
+            ["not written: ledger verification failed: content-changed at seq 2"],
+            run.Lines
+        );
+        Assert.Equal(
+            [4UL],
+            (await new BlobCheckpointStore(world.ContainerClient).ListAsync(Ct)).Select(c => c.Seq)
+        );
+    }
+
+    [Fact]
     public async Task ReaderReturnsRowsExactlyAsCoreWroteThem()
     {
         using var world = await World.CreateAsync(server, blobs);
