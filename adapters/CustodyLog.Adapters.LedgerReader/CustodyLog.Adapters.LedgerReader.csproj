@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Read-only ledger reader for the verifier and the checkpoint job: plain ADO.NET, independent of the
+       EF Core model, so the verifier trusts nothing but the table it reads. -->
+  <PropertyGroup>
+    <!-- Microsoft.Data.SqlClient refuses to open connections in invariant globalization mode. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\core\CustodyLog.Core\CustodyLog.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+  </ItemGroup>
+</Project>

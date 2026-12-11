@@ -1,9 +1,13 @@
 <Solution>
   <Folder Name="/adapters/">
+    <Project Path="adapters/CustodyLog.Adapters.Blob/CustodyLog.Adapters.Blob.csproj" />
+    <Project Path="adapters/CustodyLog.Adapters.LedgerReader/CustodyLog.Adapters.LedgerReader.csproj" />
+    <Project Path="adapters/CustodyLog.Adapters.Signing/CustodyLog.Adapters.Signing.csproj" />
     <Project Path="adapters/CustodyLog.Adapters.Sql/CustodyLog.Adapters.Sql.csproj" />
   </Folder>
   <Folder Name="/app/">
     <Project Path="app/CustodyLog.Api/CustodyLog.Api.csproj" />
+    <Project Path="app/CustodyLog.Cli/CustodyLog.Cli.csproj" />
   </Folder>
   <Folder Name="/core/">
     <Project Path="core/CustodyLog.Core/CustodyLog.Core.csproj" />
@@ -12,6 +16,7 @@
     <Project Path="proof/runner/CustodyLog.Proof.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/CustodyLog.Adapters.Signing.Tests/CustodyLog.Adapters.Signing.Tests.csproj" />
     <Project Path="tests/CustodyLog.Architecture.Tests/CustodyLog.Architecture.Tests.csproj" />
     <Project Path="tests/CustodyLog.Core.Tests/CustodyLog.Core.Tests.csproj" />
     <Project Path="tests/CustodyLog.Testing/CustodyLog.Testing.csproj" />

@@ -27,6 +27,13 @@
     <PackageVersion Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
   </ItemGroup>
 
+  <ItemGroup Label="Checkpoints, signing and the verifier CLI">
+    <PackageVersion Include="Azure.Security.KeyVault.Keys" Version="4.11.0" />
+    <PackageVersion Include="Azure.Identity" Version="1.21.0" />
+    <!-- Same version EF Core SqlServer 10.0.16 resolves; the ledger reader uses it without EF. -->
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="6.1.8" />
+  </ItemGroup>
+
   <ItemGroup Label="API">
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
