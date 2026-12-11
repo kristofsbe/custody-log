@@ -137,6 +137,7 @@ public sealed class WorkerTests(
         var handover = await world.RequestHandoverAsync(600);
         var keyDir = Path.Combine(Path.GetTempPath(), "custody-worker-" + Secrets.NewSuffix());
         var keys = await LocalKeyFiles.GenerateAsync(keyDir, KeyIds.LocalDefault, Ct);
+        var publicKey = await File.ReadAllTextAsync(keys.PublicKeyPath, Ct);
         var container = "checkpoints-" + Secrets.NewSuffix();
         var store = new BlobCheckpointStore(
             new BlobContainerClient(blobs.ConnectionString, container)
@@ -165,7 +166,6 @@ public sealed class WorkerTests(
         }
 
         // custody verify's steps: checkpoints first, then one ledger snapshot as the verifier login.
-        var publicKey = await File.ReadAllTextAsync(keys.PublicKeyPath, Ct);
         using var trusted = TrustedKeys.CreateVerifier([
             new TrustedKey(KeyIds.LocalDefault, publicKey),
         ]);

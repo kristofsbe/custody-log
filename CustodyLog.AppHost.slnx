@@ -1,0 +1,7 @@
+<Solution>
+  <!-- Local orchestration only (`mise run aspire:run`). Not built by verify or CI: building the AppHost
+       downloads the Aspire CLI bundle (about 380 MB). -->
+  <Folder Name="/app/">
+    <Project Path="app/CustodyLog.AppHost/CustodyLog.AppHost.csproj" />
+  </Folder>
+</Solution>

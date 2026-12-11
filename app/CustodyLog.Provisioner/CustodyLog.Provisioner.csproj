@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- One-shot local provisioning (Aspire): apply migrations as the owner, create or rotate the app and
+       verifier logins, and create a local development signing key pair when missing. Then exit. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Microsoft.Data.SqlClient refuses to open connections in invariant globalization mode. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- Progress lines for the developer console; nothing to localize. -->
+    <NoWarn>$(NoWarn);CA1303</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\adapters\CustodyLog.Adapters.Sql\CustodyLog.Adapters.Sql.csproj" />
+    <ProjectReference Include="..\..\adapters\CustodyLog.Adapters.Signing\CustodyLog.Adapters.Signing.csproj" />
+  </ItemGroup>
+</Project>
