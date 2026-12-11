@@ -20,8 +20,9 @@ public enum CheckpointOutcome
     AlreadyExists,
 
     /// <summary>
-    /// The latest checkpoint is ahead of the head, or names the head's seq with another hash: the ledger was
-    /// truncated or rewritten. Nothing is written; the verifier reports it.
+    /// The head is behind the latest checkpoint, or the ledger no longer holds the latest checkpoint's head hash
+    /// at its seq: the ledger was truncated or rewritten (or the latest checkpoint is unreadable). Nothing is
+    /// written; <c>custody verify</c> reports the details.
     /// </summary>
     Conflict,
 }
@@ -38,20 +39,23 @@ public sealed record CheckpointRun(
 /// Hosted by a worker on a timer; <c>custody checkpoint</c> runs it once.
 /// </summary>
 /// <param name="readCommittedHead">
-/// Reads the head from the database after commit (never from an open transaction), for example
-/// <c>LedgerSnapshotReader.ReadHeadAsync</c>.
+/// Given the latest checkpoint seq, reads from one snapshot after commit (never from an open transaction) the
+/// head and the stored entry hash at that seq (null when the row is missing), for example
+/// <c>LedgerSnapshotReader.ReadHeadAsync(ulong, CancellationToken)</c>.
 /// </param>
 public sealed class CheckpointJob(
-    Func<CancellationToken, Task<ChainHead>> readCommittedHead,
+    Func<ulong, CancellationToken, Task<(ChainHead Head, Hash32? HashAtAnchor)>> readCommittedHead,
     ICheckpointStore store,
     IChainSigner signer,
     TimeProvider time
 )
 {
     /// <summary>
-    /// Reads the head; skips when the ledger is empty or the latest checkpoint already names the head;
-    /// refuses when the latest checkpoint conflicts with it; otherwise signs and writes a new checkpoint
-    /// that never overwrites an existing one.
+    /// Lists the checkpoints, then reads the head. Skips when the ledger is empty or the latest checkpoint
+    /// already names the head. Refuses (<see cref="CheckpointOutcome.Conflict"/>) when the head is behind the
+    /// latest checkpoint or the ledger no longer holds the latest checkpoint's head hash at its seq, so a
+    /// truncated or rewritten history is never signed over. Otherwise signs the head and writes a new
+    /// checkpoint that never overwrites an existing one.
     /// </summary>
     public async Task<CheckpointRun> RunOnceAsync(CancellationToken cancellationToken)
     {
@@ -60,34 +64,31 @@ public sealed class CheckpointJob(
         ArgumentNullException.ThrowIfNull(signer);
         ArgumentNullException.ThrowIfNull(time);
 
-        var head = await readCommittedHead(cancellationToken);
+        // Same read order as the verifier: checkpoints first, then the ledger.
         var checkpoints = await store.ListAsync(cancellationToken);
         var latest = checkpoints.Count == 0 ? null : checkpoints[^1];
         var latestSeq = latest?.Seq ?? 0;
-        if (head.Seq == 0)
+        var (head, hashAtLatest) = await readCommittedHead(latestSeq, cancellationToken);
+        if (head.Seq == 0 && latest is null)
         {
-            return new CheckpointRun(
-                latestSeq == 0 ? CheckpointOutcome.EmptyLedger : CheckpointOutcome.Conflict,
-                head,
-                latestSeq
-            );
+            return new CheckpointRun(CheckpointOutcome.EmptyLedger, head, latestSeq);
         }
 
-        if (latest is not null && latest.Seq > head.Seq)
+        if (latest is not null)
         {
-            return new CheckpointRun(CheckpointOutcome.Conflict, head, latestSeq);
-        }
-
-        if (latest is not null && latest.Seq == head.Seq)
-        {
-            var same =
+            var extendsLatest =
                 CheckpointDocument.TryParse(latest.Document, out var stored, out _)
-                && stored.Fields.HeadHash == head.Hash;
-            return new CheckpointRun(
-                same ? CheckpointOutcome.Unchanged : CheckpointOutcome.Conflict,
-                head,
-                latestSeq
-            );
+                && hashAtLatest is { } hash
+                && stored.Fields.HeadHash == hash;
+            if (!extendsLatest || head.Seq < latest.Seq)
+            {
+                return new CheckpointRun(CheckpointOutcome.Conflict, head, latestSeq);
+            }
+
+            if (head.Seq == latest.Seq)
+            {
+                return new CheckpointRun(CheckpointOutcome.Unchanged, head, latestSeq);
+            }
         }
 
         var issued = await CheckpointIssuer.IssueAsync(

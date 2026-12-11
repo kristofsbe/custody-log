@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Checkpoint store, checkpoint job, ledger reader and `custody verify` against a real database and blob
+       emulator. They need Docker, so this project is only in CustodyLog.Integration.slnx. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Microsoft.Data.SqlClient refuses to open connections in invariant globalization mode. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Azure.Storage.Blobs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\app\CustodyLog.Cli\CustodyLog.Cli.csproj" />
+    <ProjectReference Include="..\..\adapters\CustodyLog.Adapters.Sql\CustodyLog.Adapters.Sql.csproj" />
+    <ProjectReference Include="..\CustodyLog.Testing\CustodyLog.Testing.csproj" />
+  </ItemGroup>
+</Project>

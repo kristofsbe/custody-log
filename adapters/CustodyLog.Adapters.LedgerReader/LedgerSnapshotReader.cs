@@ -24,6 +24,9 @@ public sealed class LedgerSnapshotReader
         SELECT TOP (1) [seq], [entry_hash]
         FROM [dbo].[ledger]
         ORDER BY [seq] DESC;
+        SELECT [entry_hash]
+        FROM [dbo].[ledger]
+        WHERE [seq] = @anchor;
         """;
 
     private readonly string _connectionString;
@@ -76,11 +79,30 @@ public sealed class LedgerSnapshotReader
     /// ledger). Read in a snapshot, so an append that has not committed is never seen.
     /// </summary>
     /// <exception cref="InvalidDataException">The stored entry hash is not 32 bytes.</exception>
-    public async Task<ChainHead> ReadHeadAsync(CancellationToken cancellationToken)
+    public async Task<ChainHead> ReadHeadAsync(CancellationToken cancellationToken) =>
+        (await ReadHeadAsync(0, cancellationToken)).Head;
+
+    /// <summary>
+    /// The committed head and, from the same snapshot, the stored entry hash at <paramref name="anchorSeq"/>
+    /// (null when there is no such row or <paramref name="anchorSeq"/> is 0). The checkpoint job uses it to
+    /// check that the head still extends the latest checkpoint before it signs.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The stored entry hash of the head is not 32 bytes.</exception>
+    public async Task<(ChainHead Head, Hash32? HashAtAnchor)> ReadHeadAsync(
+        ulong anchorSeq,
+        CancellationToken cancellationToken
+    )
     {
         var head = new ChainHead(0, Hash32.Genesis);
+        Hash32? atAnchor = null;
         await InSnapshotAsync(
-            (connection, transaction) => new SqlCommand(HeadSql, connection, transaction),
+            (connection, transaction) =>
+            {
+                var command = new SqlCommand(HeadSql, connection, transaction);
+                command.Parameters.Add("@anchor", SqlDbType.BigInt).Value =
+                    anchorSeq > long.MaxValue ? -1L : (long)anchorSeq;
+                return command;
+            },
             async reader =>
             {
                 if (await reader.ReadAsync(cancellationToken))
@@ -100,10 +122,20 @@ public sealed class LedgerSnapshotReader
 
                     head = new ChainHead((ulong)seq, hash);
                 }
+
+                if (
+                    await reader.NextResultAsync(cancellationToken)
+                    && await reader.ReadAsync(cancellationToken)
+                    && reader.GetValue(0) is byte[] bytes
+                    && Hash32.TryFromBytes(bytes, out var anchorHash)
+                )
+                {
+                    atAnchor = anchorHash;
+                }
             },
             cancellationToken
         );
-        return head;
+        return (head, atAnchor);
     }
 
     private async Task InSnapshotAsync(
