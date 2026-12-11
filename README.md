@@ -2,7 +2,9 @@
 
 A tamper-evident chain-of-custody ledger for police evidence items. Built with .NET 10, EF Core, SQL Server, Azure Service Bus scheduled messages, ES256 signed checkpoints in Azure Blob Storage, and Aspire for local orchestration.
 
-![custody verify catching an edit made by a database administrator](docs/media/demo.gif)
+![custody-log animated walkthrough: hash-linked custody chain, 16-officer concurrent accept race, database-admin tamper detection, and v0.1.1 proof numbers](docs/media/demo.gif)
+
+[Watch as MP4 (30 fps)](docs/media/demo.mp4)
 
 **v0.1.1 numbers** (from CI-built artifacts in `proof-pack-v0.1.1.zip`):
 
