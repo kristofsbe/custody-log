@@ -61,6 +61,7 @@ Short records of decisions, spikes and rejected agent changes. Newest last withi
 | `gates/**` | Reserved for gate definitions. |
 | `lint/**` | ast-grep rules, rule tests, snapshots and all canaries (ArchUnitNET, banned API, proof, scan). |
 | `sgconfig.yml` | Points ast-grep at the rules and rule tests. |
+| `contracts/redocly.yaml`, `contracts/.redocly.lint-ignore.yaml` | Select and silence OpenAPI lint rules for the contract check in `verify`. |
 | `proof/**` | Runner (summary writing, fail-closed logic), scenarios, catalog, inventory and helpers. |
 | `scripts/**` | `verify`, proof entry points, proof selection, canary and gate tests. |
 | `tests/CustodyLog.Architecture.Tests/**` | ArchUnitNET core boundary rules and their canary tests. |

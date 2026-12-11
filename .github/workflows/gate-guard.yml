@@ -33,7 +33,7 @@ jobs:
           fi
           # Gates and the code that implements them (table and reasons: docs/decisions.md, "Gated paths").
           # Case-insensitive. Directory.Packages.props, package.json and lockfiles stay unprotected.
-          gates='^(\.github/|\.config/|\.?mise/|gates/|lint/|proof/|scripts/|tests/CustodyLog\.Architecture\.Tests/|sgconfig\.yml$|\.?mise(\.[^/]*)?\.toml$|\.tool-versions$)|(^|/)(global\.json|Directory\.(Build|Solution)\.(props|targets|rsp)|\.editorconfig|nuget\.config|\.gitleaks\.toml|\.gitleaksignore|\.csharpierignore|\.csharpierrc(\.[^/]*)?|stryker-config\.json|BannedSymbols\.txt|[^/]+\.(sln|slnx|slnf))$'
+          gates='^(\.github/|\.config/|\.?mise/|gates/|lint/|proof/|scripts/|tests/CustodyLog\.Architecture\.Tests/|contracts/redocly\.yaml$|contracts/\.redocly\.lint-ignore\.yaml$|sgconfig\.yml$|\.?mise(\.[^/]*)?\.toml$|\.tool-versions$)|(^|/)(global\.json|Directory\.(Build|Solution)\.(props|targets|rsp)|\.editorconfig|nuget\.config|\.gitleaks\.toml|\.gitleaksignore|\.csharpierignore|\.csharpierrc(\.[^/]*)?|stryker-config\.json|BannedSymbols\.txt|[^/]+\.(sln|slnx|slnf))$'
           status=0
           touched=$(printf '%s\n' "$files" | grep -iE "$gates") || status=$?
           if [ "$status" -gt 1 ]; then

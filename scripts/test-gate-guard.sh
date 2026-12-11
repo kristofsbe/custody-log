@@ -136,6 +136,8 @@ gated=(
   CustodyLog.slnx
   CustodyLog.Core.slnf
   other/Legacy.sln
+  contracts/redocly.yaml
+  contracts/.redocly.lint-ignore.yaml
 )
 for path in "${gated[@]}"; do
   run_guard "$(files_json "$path")" "$no_label"
