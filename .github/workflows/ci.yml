@@ -2,8 +2,8 @@ name: ci
 
 on:
   pull_request:
-    # labeled/unlabeled: proof selection reads the gate-change label from the event.
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    # No labeled/unlabeled: a second run on the same SHA cancels the first and the cancelled
+    # required checks block the merge. Proof selection reads the label at run time instead.
   push:
     branches: [main]
 
@@ -48,6 +48,9 @@ jobs:
     name: proof
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,8 +64,14 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          GATE_CHANGE: ${{ contains(github.event.pull_request.labels.*.name, 'gate-change') && '1' || '0' }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
+          labels=$(gh api "repos/$REPO/issues/$PR_NUMBER/labels" --jq '.[].name')
+          GATE_CHANGE=0
+          if grep -qx 'gate-change' <<< "$labels"; then GATE_CHANGE=1; fi
+          export GATE_CHANGE
           selection=$(bash scripts/proof-select.sh "$BASE_SHA")
           echo "Selected: $selection"
           echo "scenarios=$selection" >> "$GITHUB_OUTPUT"
