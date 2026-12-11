@@ -171,7 +171,7 @@ jobs:
       - name: mise run proof:pack
         env:
           TAG: ${{ github.ref_name }}
-        run: mise run proof:pack --name "$TAG"
+        run: mise run proof:pack --release --name "$TAG"
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
