@@ -1,5 +1,3 @@
-using System.Data.Common;
-
 namespace CustodyLog.Worker;
 
 /// <summary>Worker settings (configuration section <c>Worker</c>). Connection strings and keys are never logged.</summary>
@@ -48,13 +46,18 @@ internal sealed class WorkerOptions
     /// </summary>
     public (string ConnectionString, string Container) SplitBlobConnection(string connectionString)
     {
-        var builder = new DbConnectionStringBuilder { ConnectionString = connectionString };
-        if (builder.TryGetValue("ContainerName", out var name) && name is string container)
-        {
-            builder.Remove("ContainerName");
-            return (builder.ConnectionString, container);
-        }
-
-        return (connectionString, CheckpointContainer);
+        ArgumentNullException.ThrowIfNull(connectionString);
+        // Split by hand: account keys end in '=' and a rebuilt connection string could quote them.
+        const string key = "ContainerName=";
+        var parts = connectionString.Split(';', StringSplitOptions.RemoveEmptyEntries);
+        var container = parts
+            .Where(p => p.Trim().StartsWith(key, StringComparison.OrdinalIgnoreCase))
+            .Select(p => p.Trim()[key.Length..])
+            .LastOrDefault();
+        var account = string.Join(
+            ';',
+            parts.Where(p => !p.Trim().StartsWith(key, StringComparison.OrdinalIgnoreCase))
+        );
+        return (account, string.IsNullOrEmpty(container) ? CheckpointContainer : container);
     }
 }

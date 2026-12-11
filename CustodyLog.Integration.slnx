@@ -19,5 +19,6 @@
     <Project Path="tests/CustodyLog.Api.Tests/CustodyLog.Api.Tests.csproj" />
     <Project Path="tests/CustodyLog.Cli.Tests/CustodyLog.Cli.Tests.csproj" />
     <Project Path="tests/CustodyLog.Testing/CustodyLog.Testing.csproj" />
+    <Project Path="tests/CustodyLog.Worker.Tests/CustodyLog.Worker.Tests.csproj" />
   </Folder>
 </Solution>
