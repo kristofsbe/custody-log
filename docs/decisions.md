@@ -238,6 +238,10 @@ Not gated: `Directory.Packages.props` and lockfiles (version bumps need no gate 
 - **Critical mutant gate:** `gates/critical-mutants.json` is the machine-readable form of the table in `gates/critical-mutants.md`: the score floor and, per critical mutant, file, method (for people), Stryker mutator name and the original and replacement code. The checker matches mutants in the Stryker JSON report on file, mutator, original text (cut from the report's source at the mutant's location) and replacement, never on line numbers. It fails when a critical mutant is not found in the report (code moved or renamed: update the list), when a matched mutant has any status other than Killed or Timeout, or when the score (killed + timeout over killed + timeout + survived + no coverage) is below the floor. `scripts/test-critical-mutants.sh` (in `verify`) runs it on a small fake report with a surviving critical mutant (exit 1), a missing one (exit 1), a low score (exit 1) and a clean one (exit 0).
 - **proof.sh:** asciinema 3.2.1 `convert` refuses `-` as output ("file exists") without `--overwrite`; the replay of headless recordings into the CI log now works.
 
+### Releases come from main only
+- `release.yml` starts with a `tag is on main` job: every other job needs it, and it fails unless the tagged commit is reachable from `origin/main`. A tag on an unmerged branch never builds or publishes a proof pack.
+- A tag ruleset on `refs/tags/v*` blocks updating, force-moving and deleting release tags, so a published proof pack always points at the commit it was built from. Creating new tags stays allowed.
+
 ## Spikes
 
 ### Spike 4: Service Bus emulator scheduled messages: PASS
