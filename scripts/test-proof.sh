@@ -91,6 +91,19 @@ case $mode in
     '[{"name":"a","passed":true,"detail":""},{"name":"b","passed":false,"detail":""}]' ;;
   missing-assertion) write "$run" "$sha" "$scenario" "$seed" true true '[{"name":"a","passed":true,"detail":""}]' ;;
   invalid-json) echo '{' >"$file" ;;
+  empty-file) : >"$file" ;;
+  two-objects)
+    write "$run" "$sha" "$scenario" "$seed" true true "$both"
+    cp "$file" "$file.one"
+    cat "$file.one" "$file.one" >"$file"
+    rm "$file.one"
+    ;;
+  array)
+    write "$run" "$sha" "$scenario" "$seed" true true "$both"
+    jq '[.]' "$file" >"$file.one" && mv "$file.one" "$file"
+    ;;
+  emptied-assertions) write "$run" "$sha" "$scenario" "$seed" true true '[]' ;;
+  assertions-not-list) write "$run" "$sha" "$scenario" "$seed" true true '"a, b"' ;;
   *) exit 3 ;;
 esac
 FAKE
@@ -125,6 +138,11 @@ expect fail "passed is not true" fake "$fake" FAKE_MODE=not-passed
 expect fail "assertion failed: b" fake "$fake" FAKE_MODE=failed-assertion
 expect fail "expected assertion missing: b" fake "$fake" FAKE_MODE=missing-assertion
 expect fail "not valid JSON" fake "$fake" FAKE_MODE=invalid-json
+expect fail "summary.json is empty" fake "$fake" FAKE_MODE=empty-file
+expect fail "holds 2 JSON documents" fake "$fake" FAKE_MODE=two-objects
+expect fail "is an array, not one JSON object" fake "$fake" FAKE_MODE=array
+expect fail "no assertions recorded" fake "$fake" FAKE_MODE=emptied-assertions
+expect fail "assertions is not a list" fake "$fake" FAKE_MODE=assertions-not-list
 expect fail "catalog exited non-zero" all "$fake" FAKE_MODE=catalog-fails
 expect fail "lists no scenarios" all "$fake" FAKE_MODE=catalog-empty
 expect fail "not valid catalog JSON" all "$fake" FAKE_MODE=catalog-garbage
