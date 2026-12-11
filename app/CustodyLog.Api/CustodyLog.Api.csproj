@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- HTTP API (contracts/openapi.yaml). Every decision and every hash comes from core; the Sql adapter
+       runs the transactions. -->
+  <PropertyGroup>
+    <!-- Microsoft.Data.SqlClient refuses to open connections in invariant globalization mode. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- Local development tokens come from `dotnet user-jwts` (keys in user secrets, never in the repo). -->
+    <UserSecretsId>custody-log-api</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\core\CustodyLog.Core\CustodyLog.Core.csproj" />
+    <ProjectReference Include="..\..\adapters\CustodyLog.Adapters.Sql\CustodyLog.Adapters.Sql.csproj" />
+  </ItemGroup>
+</Project>
