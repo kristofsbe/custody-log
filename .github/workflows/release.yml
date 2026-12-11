@@ -31,7 +31,7 @@ jobs:
         run: mise run verify
       - name: Unit test reports (TRX)
         run: >-
-          mise exec -- dotnet test --solution CustodyLog.slnx -c Release --no-build --report-xunit-trx
+          mise exec -- dotnet test --solution CustodyLog.slnx -c Release --no-build --report-xunit-trx --report-xunit-trx-filename tests.trx
           --results-directory reports/unit --results-directory-layout per-module
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -53,7 +53,7 @@ jobs:
           cache: false
       - name: Integration tests with TRX reports
         run: >-
-          mise exec -- bash scripts/test-integration.sh --report-xunit-trx
+          mise exec -- bash scripts/test-integration.sh --report-xunit-trx --report-xunit-trx-filename tests.trx
           --results-directory "$GITHUB_WORKSPACE/reports/integration" --results-directory-layout per-module
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

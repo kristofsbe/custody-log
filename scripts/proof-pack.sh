@@ -52,9 +52,9 @@ tests="$out/tests"
 
 if [ "$run_tests" -eq 1 ]; then
   rm -rf "$tests"
-  dotnet test --solution CustodyLog.slnx -c Release --report-xunit-trx \
+  dotnet test --solution CustodyLog.slnx -c Release --report-xunit-trx --report-xunit-trx-filename tests.trx \
     --results-directory "$tests/unit" --results-directory-layout per-module
-  bash scripts/test-integration.sh --report-xunit-trx \
+  bash scripts/test-integration.sh --report-xunit-trx --report-xunit-trx-filename tests.trx \
     --results-directory "$tests/integration" --results-directory-layout per-module
 fi
 
