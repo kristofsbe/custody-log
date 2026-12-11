@@ -35,7 +35,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\core\CustodyLog.Core\CustodyLog.Core.csproj" />
-    <ProjectReference Include="..\..\app\CustodyLog.Api\CustodyLog.Api.csproj" />
+    <ProjectReference Include="..\..\app\CustodyLog.Api\CustodyLog.Api.csproj" Aliases="api" />
     <ProjectReference Include="..\..\app\CustodyLog.Worker\CustodyLog.Worker.csproj" />
     <ProjectReference Include="..\..\app\CustodyLog.Cli\CustodyLog.Cli.csproj" />
     <ProjectReference Include="..\..\tests\CustodyLog.Testing\CustodyLog.Testing.csproj" />

@@ -30,7 +30,13 @@ public sealed class BrokerFixture : IAsyncLifetime
     public BrokerFixture(DatabaseFixture database)
     {
         ArgumentNullException.ThrowIfNull(database);
-        _container = new ServiceBusBuilder(ContainerImages.Broker)
+        var builder = new ServiceBusBuilder(ContainerImages.Broker);
+        if (ContainerLog.Logger is { } logger)
+        {
+            builder = builder.WithLogger(logger);
+        }
+
+        _container = builder
             .WithAcceptLicenseAgreement(true)
             .WithMsSqlContainer(
                 database.Network,

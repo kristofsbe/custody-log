@@ -15,6 +15,8 @@ internal static class ScenarioCatalog
         "proof/runner/",
         "proof/scenarios/ScenarioCatalog.cs",
         "proof/scenarios/inventory.txt",
+        "proof/scenarios/Support/",
+        "tests/CustodyLog.Testing/",
     ];
 
     /// <summary>
@@ -34,6 +36,18 @@ internal static class ScenarioCatalog
 
     public static IReadOnlyList<CatalogEntry> All { get; } =
     [
+        new(
+            new Scenarios.DoubleAccept(),
+            Covers: ["proof/scenarios/DoubleAccept.cs"],
+            Assertions:
+            [
+                Scenarios.DoubleAccept.TwoAccepts,
+                Scenarios.DoubleAccept.EightAccepts,
+                Scenarios.DoubleAccept.OneLedgerEntry,
+                Scenarios.DoubleAccept.WinnerHolds,
+                Scenarios.DoubleAccept.VerifyOk,
+            ]
+        ),
         new(
             new Scenarios.Smoke(),
             Covers: ["proof/scenarios/Smoke.cs"],

@@ -26,8 +26,16 @@ public sealed class DatabaseFixture : IAsyncLifetime
     public DatabaseFixture()
     {
         SaPassword = Secrets.NewPassword();
-        Network = new NetworkBuilder().WithName($"custody-test-{Secrets.NewSuffix()}").Build();
-        _container = new MsSqlBuilder(ContainerImages.Database)
+        var network = new NetworkBuilder().WithName($"custody-test-{Secrets.NewSuffix()}");
+        var container = new MsSqlBuilder(ContainerImages.Database);
+        if (ContainerLog.Logger is { } logger)
+        {
+            network = network.WithLogger(logger);
+            container = container.WithLogger(logger);
+        }
+
+        Network = network.Build();
+        _container = container
             .WithPassword(SaPassword)
             .WithNetwork(Network)
             .WithNetworkAliases(NetworkAlias)
