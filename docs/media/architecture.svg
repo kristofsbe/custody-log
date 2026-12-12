@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="464" viewBox="0 0 1100 464" role="img" aria-labelledby="heading summary">
+  <title id="heading">Custody writes and independent verification</title>
+  <desc id="summary">The API records a handover in SQL. A worker verifies and signs a ledger snapshot. The audit CLI reads the external checkpoint and separately reads the SQL ledger.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#434e94" stroke-width="1.5"/></marker>
+  </defs>
+  <rect width="1100" height="464" fill="#f5f8fa" rx="14"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#132b3a">
+    <text x="36" y="45" text-anchor="start" font-size="21" font-weight="700" fill="#434e94">Record the handover</text>
+    <rect x="38" y="83" width="292" height="110" rx="10" stroke="#becfd9" stroke-width="2" fill="white"/>
+    <text x="184" y="132" text-anchor="middle" font-size="24" font-weight="700" fill="#132b3a">ASP.NET Core API</text>
+    <text x="184" y="166" text-anchor="middle" font-size="20" font-weight="400" fill="#3e5666">Identity and eligibility</text>
+    <rect x="404" y="83" width="292" height="110" rx="10" stroke="#434e94" stroke-width="2" fill="#e9edff"/>
+    <text x="550" y="132" text-anchor="middle" font-size="24" font-weight="700" fill="#132b3a">SQL Server</text>
+    <text x="550" y="166" text-anchor="middle" font-size="20" font-weight="400" fill="#3e5666">Holder, ledger and outbox</text>
+    <rect x="770" y="83" width="292" height="110" rx="10" stroke="#becfd9" stroke-width="2" fill="white"/>
+    <text x="916" y="132" text-anchor="middle" font-size="24" font-weight="700" fill="#132b3a">Worker</text>
+    <text x="916" y="166" text-anchor="middle" font-size="20" font-weight="400" fill="#3e5666">Verify and sign the head</text>
+    <path d="M332 138H396" fill="none" stroke="#434e94" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M698 138H762" fill="none" stroke="#434e94" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M916 195V299" fill="none" stroke="#434e94" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M550 195V299" fill="none" stroke="#434e94" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="525" y="254" text-anchor="end" font-size="20" font-weight="400" fill="#434e94">Ledger snapshot</text>
+    <text x="892" y="254" text-anchor="end" font-size="20" font-weight="400" fill="#434e94">Signed checkpoint</text>
+    <text x="36" y="255" text-anchor="start" font-size="21" font-weight="700" fill="#434e94">Audit independently</text>
+    <rect x="770" y="307" width="292" height="110" rx="10" stroke="#becfd9" stroke-width="2" fill="white"/>
+    <text x="916" y="356" text-anchor="middle" font-size="24" font-weight="700" fill="#132b3a">Blob storage</text>
+    <text x="916" y="390" text-anchor="middle" font-size="20" font-weight="400" fill="#3e5666">Outside the database</text>
+    <rect x="404" y="307" width="292" height="110" rx="10" stroke="#434e94" stroke-width="2" fill="#e9edff"/>
+    <text x="550" y="356" text-anchor="middle" font-size="24" font-weight="700" fill="#132b3a">Verification CLI</text>
+    <text x="550" y="390" text-anchor="middle" font-size="20" font-weight="400" fill="#3e5666">Compare hash and signature</text>
+    <rect x="38" y="307" width="292" height="110" rx="10" stroke="#becfd9" stroke-width="2" fill="white"/>
+    <text x="184" y="356" text-anchor="middle" font-size="24" font-weight="700" fill="#132b3a">Audit result</text>
+    <text x="184" y="390" text-anchor="middle" font-size="20" font-weight="400" fill="#3e5666">Match, damage or gap</text>
+    <path d="M768 362H704" fill="none" stroke="#434e94" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M402 362H338" fill="none" stroke="#434e94" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  </g>
+</svg>
