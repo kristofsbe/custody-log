@@ -1,7 +1,8 @@
-<!-- draft: needs Gemini pass -->
-# Deploy to Azure (demo runbook)
+# Azure deployment plan
 
-Status: prepared, never run. The AppHost builds and `aspire publish` writes the Bicep without an Azure sign-in. Nothing in `verify` or CI deploys, signs in or runs the scripts in `deploy/`. Decisions: `docs/decisions.md`, "Managed identity deploy path".
+**This plan has not been deployed.** The AppHost builds and `aspire publish` generates Bicep locally. Provisioning resources incurs charges. Neither CI nor `mise run verify` deploys anything. To try the API without an Azure account, use the [local walkthrough](walkthrough.md).
+
+Managed identities cover service access to infrastructure. The [Azure model](../app/CustodyLog.AppHost/AzurePublish.cs) does not configure a token issuer for people using the API. Before exposing the API, configure a trusted issuer, audience and signature verification for bearer tokens, map the `sub`, `unit` and `role` claims, and restrict item reads by case. Local development tokens are only for the Aspire demo.
 
 ## What gets deployed
 
@@ -40,7 +41,7 @@ Role assignments:
 3. `aspire deploy` again with that PEM as `checkpoint-public-key`.
 4. Start the `provisioner` job once. It applies the migrations and creates the users for `api-identity`, `worker-identity` (`custody_app`) and `verifier-identity` (`custody_verifier`). To review the statements first, run the provisioner locally with `PROVISION_MODE=script` and the same principal names in `PROVISION_APP_PRINCIPALS` and `PROVISION_VERIFIER_PRINCIPALS`; it connects to nothing.
 5. Restart the `api` and `worker` revisions if they started before the job finished.
-6. Warm the serverless database before recording (one request to `/health`).
+6. Check database connectivity with `/health`. Confirm that a request without a token to a protected endpoint returns `401`, then test the handover with identities from the configured issuer.
 
 ## Blob immutability (demo)
 
@@ -54,7 +55,7 @@ After the first checkpoint exists, run `deploy/blob-immutability.sh` with `RESOU
 custody verify \
   --sql "Server=tcp:<server>.database.windows.net,1433;Database=custody;Authentication=Active Directory Default;Encrypt=True" \
   --blob "https://<account>.blob.core.windows.net/" --container checkpoints \
-  --public-key checkpoint-1=<path to checkpoint-1.pub.pem>
+  --public-key checkpoint-1=./checkpoint-1.pub.pem
 ```
 
 The signed-in person needs Storage Blob Data Reader on the account and membership in `custody_verifier` (add the name to `PROVISION_VERIFIER_PRINCIPALS`).

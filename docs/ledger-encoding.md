@@ -1,5 +1,3 @@
-<!-- draft: needs Gemini pass -->
-
 # Ledger encoding v1 (normative)
 
 This document defines the bytes that are hashed for every ledger entry, the chain built from those hashes, the canonical JSON form of stored payloads, the checkpoint format, and the verifier outcomes. The key words MUST, MUST NOT and MAY are used as in RFC 2119.
